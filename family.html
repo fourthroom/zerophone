@@ -2071,7 +2071,21 @@
     const webTextSenderNameInput = document.getElementById('webTextSenderName');
     const statusDiv = document.getElementById('status');
 
-    const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+    let rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+    async function loadIceServers() {
+      try {
+        const res = await fetch(`${SIGNALING_SERVER}/api/ice-servers`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.iceServers && data.iceServers.length > 0) {
+            rtcConfig = { iceServers: data.iceServers };
+          }
+        }
+      } catch (err) {
+        console.warn("Using fallback STUN servers:", err);
+      }
+    }
 
     // DYNAMIC GRID LAYOUT ADJUSTER (SQUARE FRAMES FOR 1, 2, 3, AND 4 PARTICIPANTS)
     function updateGridLayout() {
@@ -2197,6 +2211,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      loadIceServers();
       const artInput = document.getElementById('customArtInput');
       if (artInput) {
         artInput.addEventListener('keypress', (e) => {
@@ -4315,6 +4330,8 @@
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         return alert("Camera and microphone access require a secure connection (HTTPS) or localhost.");
       }
+
+      await loadIceServers();
 
       const mediaConfigs = [
         { audio: true, video: true },
