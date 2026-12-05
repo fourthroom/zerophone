@@ -3119,7 +3119,7 @@
 
     async function fetchFromMet(query, limit = 6) {
       try {
-        const searchUrl = `https://collectionapi.metmuseum.org/public/collection/v1/search?hasImages=true&q=${encodeURIComponent(query)}`;
+        const searchUrl = `https://collectionapi.metmuseum.org/public/collection/v1.1/search?hasImages=true&q=${encodeURIComponent(query)}`;
         const searchRes = await fetch(searchUrl);
         const searchJson = await searchRes.json();
         if (!searchJson.objectIDs || searchJson.objectIDs.length === 0) return [];
