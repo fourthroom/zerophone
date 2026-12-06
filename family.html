@@ -1242,14 +1242,124 @@
     .center-console h2 { margin: 0 0 10px 0; font-size: 16px; color: #ffd60a; }
     .btn-game-action { background: #30d158; color: #000; font-weight: bold; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; margin-top: 5px; }
 
-    .game-bottom-bar { display: flex; gap: 10px; justify-content: center; margin-top: 30px; flex-wrap: wrap; }
-    .game-nav-btn { background: #2c2c2e; color: #fff; border: 1px solid #555; padding: 12px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+    #gamePhaseBoard { padding-top: 42px; width: 100%; }
+
+    .btn-game-reset-top {
+      position: fixed;
+      top: 10px;
+      right: 14px;
+      z-index: 9000;
+      background: rgba(255, 59, 48, 0.92);
+      color: #fff;
+      border: 1px solid #ff6b6b;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-game-reset-top:hover { background: #d70015; }
+    .btn-game-reset-top:active { transform: scale(0.95); }
+
+    .game-bottom-bar {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+      margin-top: 28px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-width: 100%;
+      padding: 4px 6px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .game-nav-btn {
+      background: #2c2c2e;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s;
+    }
     .game-nav-btn:active { transform: scale(0.97); }
     .game-nav-btn.dice-btn { background: #0a84ff; border-color: #0066cc; }
     .game-nav-btn.dice-btn:disabled { background: #333; color: #666; cursor: not-allowed; }
-    .game-nav-btn.bid-btn { background: #ffd60a; color: #000; border-color: #d4af37; }
     .game-nav-btn.return-video-btn { background: #1b4d2e; color: #fff; border: 1px solid #30d158; }
     .game-nav-btn.return-video-btn:hover { background: #30d158; color: #000; }
+
+    /* ALWAYS-VISIBLE BOTTOM ARTWORK STRIP BELOW CONTROLS */
+    .game-bottom-art-strip {
+      width: 100%;
+      max-width: 960px;
+      margin: 10px auto 0 auto;
+      background: #18181b;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 10px 12px;
+      text-align: left;
+    }
+    .game-bottom-art-header {
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #ffd60a;
+      margin: 0 0 8px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .game-bottom-art-row {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      align-items: stretch;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .bottom-art-card {
+      background: #1c1c1e;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 6px;
+      width: 112px;
+      flex-shrink: 0;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .bottom-art-card:hover {
+      transform: translateY(-2px);
+      border-color: #ffd60a;
+    }
+    .bottom-art-card img {
+      width: 100%;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 5px;
+      display: block;
+    }
+    .bottom-art-title {
+      font-size: 10px;
+      font-weight: 800;
+      color: #ffd60a;
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bottom-art-val {
+      font-size: 10px;
+      font-weight: 900;
+      margin-top: 2px;
+    }
 
     /* OFFICIAL RULES PANEL STYLING */
     .rules-panel {
@@ -1881,6 +1991,8 @@
 
       <!-- PHASE 3: GAME BOARD -->
       <div id="gamePhaseBoard" class="game-phase">
+        <button id="btnGameReset" class="btn-game-reset-top" onclick="resetGame()" title="Reset the game and start fresh">🔄 Game Reset</button>
+
         <div class="board-container">
           <!-- BOARD BACKGROUND -->
           <img src="picture-this-board.jpg" class="board-bg" alt="Game Board">
@@ -1902,9 +2014,19 @@
           <button class="game-nav-btn" onclick="showSubView('artwork')">My ArtWork</button>
           <button class="game-nav-btn" style="color: #30d158; border-color: #30d158;" onclick="showSubView('money')">My Money</button>
           <button id="btnRollDice" class="game-nav-btn dice-btn" onclick="rollDice()" disabled>Roll Dice</button>
-          <button class="game-nav-btn bid-btn" onclick="openBidModal()">BID!</button>
           <button class="game-nav-btn" onclick="showSubView('rules')">Game Rules</button>
           <button class="game-nav-btn return-video-btn" onclick="returnToVideoChat()">📹 Return to Video Chat</button>
+        </div>
+
+        <!-- PLAYER ARTWORKS LINED UP AT THE VERY BOTTOM -->
+        <div id="boardArtworkStrip" class="game-bottom-art-strip">
+          <div class="game-bottom-art-header">
+            <span>🖼️ My Artworks</span>
+            <span id="bottomArtCount" style="color:#aaa; font-weight:700;">0 Paintings</span>
+          </div>
+          <div id="bottomArtRow" class="game-bottom-art-row">
+            <span style="color:#666; font-size:12px; font-style:italic;">Your acquired paintings will line up here...</span>
+          </div>
         </div>
       </div>
       
@@ -2297,6 +2419,9 @@
 
       // Ensure any video cards already in the grid keep playing smoothly
       videoGrid.querySelectorAll('.video-card').forEach(ensureCardVideoPlaying);
+
+      // Restore top tabs when leaving active Game Board
+      setGameHeaderHidden(false);
 
       // Switch back to the WebPhone tab while keeping all WebRTC & audio/video connections intact
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
@@ -3588,7 +3713,9 @@
 
       // If returning to an already-active Game Board, put video cards straight back into the corners
       if (boardActive) {
+        setGameHeaderHidden(true);
         moveVideosToCorners();
+        renderBottomArtworkStrip();
         return;
       }
 
@@ -3739,14 +3866,21 @@
       syncAllPlayerBadges();
     });
 
+    function setGameHeaderHidden(hidden) {
+      const header = document.getElementById('mainHeader');
+      if (header) header.style.display = hidden ? 'none' : 'flex';
+    }
+
     socket.on('game-started', ({ players }) => {
       gamePlayers = players;
       resetStartingWallet(15000000);
       document.getElementById('gamePhaseLobby').classList.remove('active');
       document.getElementById('gamePhaseSelect').classList.remove('active');
       document.getElementById('gamePhaseBoard').classList.add('active');
+      setGameHeaderHidden(true);
       moveVideosToCorners();
       syncAllPlayerBadges();
+      renderBottomArtworkStrip();
     });
 
     function moveVideosToCorners() {
@@ -3789,9 +3923,71 @@
       if (!myGamePiece) return showGameToast("Pick a game piece first!");
       document.getElementById('gamePhaseSelect').classList.remove('active');
       document.getElementById('gamePhaseBoard').classList.add('active');
+      setGameHeaderHidden(true);
       moveVideosToCorners();
+      renderBottomArtworkStrip();
       socket.emit('game-start', { roomId: getRoomId() });
     }
+
+    function performLocalGameReset() {
+      clearInterval(auctionCountdownInterval);
+      if (isAuctionPreviewFullscreen) closeArtFullscreen();
+      closeBidModal();
+
+      latestState = null;
+      lastPreviewedAuctionKey = null;
+      myGamePiece = null;
+      gamePlayers = [];
+      playerPiecesById = {};
+      myPrivateState = { cash: 15000000, portfolio: [], secretPortfolioTotal: 0, secretNetWorth: 15000000 };
+      resetStartingWallet(15000000);
+
+      // Clear tokens, badges, turn highlights, and placeholders
+      document.querySelectorAll('.board-token').forEach(el => el.remove());
+      document.querySelectorAll('.player-badge').forEach(el => el.remove());
+      document.querySelectorAll('.corner-placeholder-card').forEach(el => el.remove());
+      document.querySelectorAll('.corner-video').forEach(cv => {
+        cv.classList.remove('active-turn');
+        delete cv.dataset.playerId;
+      });
+      document.querySelectorAll('.game-piece-btn').forEach(btn => btn.classList.remove('selected'));
+
+      // Move video cards back to Lobby row
+      const lobbyRow = document.getElementById('lobbyVideoRow');
+      document.querySelectorAll('#corner1 .video-card, #corner2 .video-card, #corner3 .video-card, #corner4 .video-card, #selectVideoRow .video-card').forEach(card => {
+        card.style.width = '130px';
+        card.style.height = '';
+        const label = card.querySelector('h3');
+        if (label) label.style.display = '';
+        lobbyRow.appendChild(card);
+        ensureCardVideoPlaying(card);
+      });
+
+      // Reset center console & controls
+      document.getElementById('centerConsole').innerHTML =
+        '<button id="btnPlaceToken" class="btn-game-action" style="padding:15px; font-size:16px;" onclick="placeTokens()">Place Your Token on the Board</button>';
+      document.getElementById('btnRollDice').disabled = true;
+
+      // Reset views & restore top tabs
+      showSubView('board');
+      document.getElementById('gamePhaseBoard').classList.remove('active');
+      document.getElementById('gamePhaseSelect').classList.remove('active');
+      document.getElementById('gamePhaseLobby').classList.add('active');
+      setGameHeaderHidden(false);
+      renderBottomArtworkStrip();
+      renderPrivatePortfolio();
+      showGameToast("Game reset! Ready for a new match.", true);
+    }
+
+    function resetGame() {
+      if (!confirm("Reset the game and start fresh?")) return;
+      socket.emit('game-reset', { roomId: getRoomId() });
+      performLocalGameReset();
+    }
+
+    socket.on('game-reset', () => {
+      performLocalGameReset();
+    });
 
     // Smoothly create or glide tokens around the 30-space circular track
     function drawTokens(players) {
@@ -3853,6 +4049,8 @@
       document.getElementById('gameSubArtwork').style.display = (view === 'artwork') ? 'block' : 'none';
       document.getElementById('gameSubMoney').style.display = (view === 'money') ? 'block' : 'none';
       document.getElementById('gameSubRules').style.display = (view === 'rules') ? 'block' : 'none';
+      const bottomStrip = document.getElementById('boardArtworkStrip');
+      if (bottomStrip) bottomStrip.style.display = (view === 'artwork') ? 'none' : 'block';
       if (view === 'artwork') renderPrivatePortfolio();
       if (view === 'money') renderPrivateMoney();
     }
@@ -3939,9 +4137,42 @@
       }).join('');
     }
 
+    function renderBottomArtworkStrip() {
+      const row = document.getElementById('bottomArtRow');
+      const countEl = document.getElementById('bottomArtCount');
+      if (!row) return;
+
+      const items = (myPrivateState && Array.isArray(myPrivateState.portfolio)) ? myPrivateState.portfolio : [];
+      if (countEl) {
+        countEl.innerText = items.length === 1 ? '1 Painting' : `${items.length} Paintings`;
+      }
+
+      if (!items.length) {
+        row.innerHTML = '<span style="color:#666; font-size:12px; font-style:italic;">Your acquired paintings will line up here...</span>';
+        return;
+      }
+
+      row.innerHTML = items.map(art => {
+        const safeTitle = (art.title || 'Masterpiece').replace(/'/g, "\'");
+        const safeArtist = (art.artist || '').replace(/'/g, "\'");
+        const safeDetails = `${safeArtist}${art.year ? ' • ' + art.year : ''}`;
+        const valHtml = art.hasForgery
+          ? '<div class="bottom-art-val" style="color:#ff3b30;">$0 (FORGERY)</div>'
+          : `<div class="bottom-art-val" style="color:#30d158;">$${Number(art.total || 0).toLocaleString()}</div>`;
+        return `
+          <div class="bottom-art-card" onclick="zoomGameArt('${art.imageUrl}', '${safeTitle}', '${safeDetails}')">
+            <img src="${art.imageUrl}" onerror="this.src='${FALLBACK_ART}'" alt="${art.title || 'Artwork'}">
+            <div class="bottom-art-title" title="${art.title || ''}">${art.title || 'Masterpiece'}</div>
+            ${valHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
     socket.on('game-private-state', (priv) => {
       myPrivateState = priv;
       renderPrivateMoney();
+      renderBottomArtworkStrip();
       if (document.getElementById('gameSubArtwork').style.display === 'block') {
         renderPrivatePortfolio();
       }
