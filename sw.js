@@ -7,20 +7,25 @@ self.addEventListener('push', (event) => {
     badge: '/family-icon.svg',
     vibrate: [300, 150, 300, 150, 300],
     requireInteraction: true,
-    data: { url: data.url || '/elder.html' }
+    data: {
+      url: data.url || '/elder.html',
+      room: data.room || null,
+      from: data.from || 'Family'
+    }
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || '/elder.html';
+  const { url, room, from } = event.notification.data || {};
+  const targetUrl = url || '/elder.html';
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {
-        if ('focus' in client) {
-          client.navigate(targetUrl);
+        if (client.url.includes('elder') && 'focus' in client) {
+          client.postMessage({ type: 'INCOMING_CALL', url: targetUrl, room, from });
           return client.focus();
         }
       }

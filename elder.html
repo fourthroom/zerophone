@@ -1621,6 +1621,27 @@
       renderHomescreen();
       syncPushSubscriptionSilently();
 
+      // Listen for incoming call notification taps when the PWA is already open
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', (event) => {
+          if (event.data && event.data.type === 'INCOMING_CALL') {
+            const targetUrl = new URL(event.data.url, window.location.origin);
+            const room = event.data.room || targetUrl.searchParams.get('room');
+            const from = event.data.from || targetUrl.searchParams.get('from');
+            if (room) {
+              inviteParams.room = room;
+              inviteParams.from = from;
+              document.getElementById('invite-heading').textContent = from
+                ? `${from} is calling!`
+                : 'ZeroPhone Call Invitation';
+              document.getElementById('invite-subtext').textContent =
+                'Tap the giant green button below to answer and connect instantly.';
+              showView('view-invite');
+            }
+          }
+        });
+      }
+
       if (!checkIncomingInviteUrl()) {
         showView('view-homescreen');
       }
