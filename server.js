@@ -3,6 +3,7 @@ const http = require('http');
 const cors = require('cors');
 const path = require('path');
 const { Server } = require('socket.io');
+const webpush = require('web-push');
 
 const app = express();
 
@@ -25,6 +26,7 @@ app.use((req, res, next) => {
 });
 
 app.use(cors());
+app.use(express.json());
 
 // Serve test page
 app.get('/test', (req, res) => {
@@ -69,6 +71,61 @@ app.get('/api/ice-servers', async (req, res) => {
   }
 });
 
+// ==========================================
+// WEB PUSH CALL NOTIFICATIONS (FREE VAPID)
+// ==========================================
+const pushSubscriptions = new Map(); // normalizedPhoneDigits -> PushSubscription
+
+if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+  webpush.setVapidDetails(
+    'mailto:support@fourthroom.org',
+    process.env.VAPID_PUBLIC_KEY,
+    process.env.VAPID_PRIVATE_KEY
+  );
+  console.log('[WebPush] VAPID keys configured');
+} else {
+  console.warn('[WebPush] Missing VAPID_PUBLIC_KEY or VAPID_PRIVATE_KEY');
+}
+
+app.get('/api/push/public-key', (req, res) => {
+  res.json({ publicKey: process.env.VAPID_PUBLIC_KEY || null });
+});
+
+app.post('/api/push/subscribe', (req, res) => {
+  const { phoneDigits, subscription } = req.body || {};
+  const clean = String(phoneDigits || '').replace(/\D/g, '');
+  if (!clean || !subscription) {
+    return res.status(400).json({ error: 'Missing phoneDigits or subscription' });
+  }
+  pushSubscriptions.set(clean, subscription);
+  res.json({ ok: true });
+});
+
+app.post('/api/push/ring', async (req, res) => {
+  const { targetPhone, room, from, baseUrl } = req.body || {};
+  const clean = String(targetPhone || '').replace(/\D/g, '');
+  const sub = pushSubscriptions.get(clean);
+  if (!sub) return res.status(404).json({ ok: false, reason: 'Recipient not registered' });
+
+  const caller = from || 'Family';
+  const url = `${baseUrl || '/elder.html'}?room=${encodeURIComponent(room)}&from=${encodeURIComponent(caller)}`;
+  const payload = JSON.stringify({
+    title: `📞 ${caller} is calling!`,
+    body: 'Tap here to answer your ZeroPhone video call.',
+    url
+  });
+
+  try {
+    await webpush.sendNotification(sub, payload);
+    res.json({ ok: true });
+  } catch (err) {
+    if (err.statusCode === 410 || err.statusCode === 404) {
+      pushSubscriptions.delete(clean);
+    }
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 const MONTHLY_RENDER_HOURS_LIMIT = 750;
 const serverStartTime = new Date();
 const usageStats = { activeConnections: 0, totalVideoCallsStarted: 0, totalVoiceCallsStarted: 0, totalWebTextsSent: 0, totalRoomsJoined: 0 };
@@ -97,7 +154,7 @@ const BOARD_SPACES = [
 ];
 
 const FALLBACK_ART_IMAGE = "15FDDD6C-6205-4F68-8C6A-338AB0FA6C84_4_5005_c.jpeg";
-const DECK_SIZE = 14; // Adjust higher/lower for longer or shorter family games
+const DECK_SIZE = 14;
 const AUCTION_PREVIEW_SECONDS = 30;
 const AUCTION_SECONDS = 30;
 
@@ -416,7 +473,7 @@ function closeAuction(roomId) {
         `SOLD! ${winner.name} (${winner.piece.toUpperCase()}) won "${auc.artwork.title}" for $${auc.currentBid.toLocaleString()}!`
       );
     } else {
-      room.artworkDeck.unshift(auc.artwork); // Bottom of deck
+      room.artworkDeck.unshift(auc.artwork);
       checkGameOverOrAdvance(roomId, `No bids placed. "${auc.artwork.title}" returns to the bottom of the gallery.`);
     }
   } else if (auc.type === 'private') {
@@ -425,7 +482,7 @@ function closeAuction(roomId) {
       winner.cash -= auc.currentBid;
       seller.cash += auc.currentBid;
       seller.portfolio = seller.portfolio.filter(a => a.id !== auc.artwork.id);
-      winner.portfolio.push(auc.artwork); // Moves painting + ALL attached secret Value cards
+      winner.portfolio.push(auc.artwork);
       checkGameOverOrAdvance(
         roomId,
         `SOLD! ${winner.name} paid ${seller.name} $${auc.currentBid.toLocaleString()} for "${auc.artwork.title}"!`
@@ -479,7 +536,6 @@ function resolveSpace(roomId) {
   const player = room.players[room.turnIndex];
   const spaceAction = BOARD_SPACES[player.spaceIndex];
 
-  // 1. INHERIT A PAINTING (Fully Automated)
   if (spaceAction === "Inherit a Painting") {
     const art = room.artworkDeck.pop();
     const val = drawValueCard(room);
@@ -492,7 +548,6 @@ function resolveSpace(roomId) {
     return;
   }
 
-  // 2. BANK AUCTION (30s full-screen preview -> 30s bidding increments)
   if (spaceAction === "Bank Auction") {
     const art = room.artworkDeck.pop();
     room.auction = {
@@ -513,7 +568,6 @@ function resolveSpace(roomId) {
     return;
   }
 
-  // 3. PRIVATE AUCTION
   if (spaceAction === "Private Auction") {
     if (player.portfolio.length === 0) {
       checkGameOverOrAdvance(roomId, `${player.name} landed on Private Auction but owns no artwork. Turn ends.`);
@@ -539,7 +593,6 @@ function resolveSpace(roomId) {
     return;
   }
 
-  // 4. DIRECT PURCHASE ($1.5M / $2.0M / $2.5M)
   if (spaceAction.includes("May Buy")) {
     const priceMatch = spaceAction.match(/\$([\d,]+)/);
     const price = priceMatch ? Number(priceMatch[1].replace(/,/g, '')) : 1500000;
@@ -557,7 +610,6 @@ function resolveSpace(roomId) {
     return;
   }
 
-  // 5. COLLECT $3,000,000 OR A VALUE CARD
   if (spaceAction.includes("Collect")) {
     room.phase = 'collect_choice';
     room.pendingAction = {
@@ -585,7 +637,7 @@ io.on('connection', (socket) => {
 
   // --- PICTURE THIS! SOCKET EVENTS ---
   socket.on('game-select-piece', ({ roomId, color, name }) => {
-    socket.join(roomId); // Ensure player receives broadcasts even without an active video call
+    socket.join(roomId);
     if (!gameRooms[roomId]) {
       gameRooms[roomId] = { players: [], turnIndex: 0, phase: 'lobby', artworkDeck: [], valueDeck: [] };
     }
@@ -631,7 +683,6 @@ io.on('connection', (socket) => {
     room.auction = null;
     room.pendingAction = null;
 
-    // Deal starting capital ($15M), 1 Artwork, and 1 hidden Value card to every player
     for (const p of room.players) {
       p.spaceIndex = 0;
       p.cash = 15000000;
@@ -701,7 +752,6 @@ io.on('connection', (socket) => {
       if (player.portfolio.length === 0) {
         return socket.emit('game-error', { message: "You own no paintings — you must take the $3,000,000 cash." });
       }
-      // If they own multiple paintings and haven't picked which one yet, prompt them
       if (player.portfolio.length > 1 && !artworkId) {
         room.phase = 'assign_value';
         room.pendingAction = {
@@ -743,7 +793,7 @@ io.on('connection', (socket) => {
       highestBidderId: null,
       highestBidderName: null,
       highestBidderPiece: null,
-      passedIds: [seller.id], // Seller acts as auctioneer and cannot bid
+      passedIds: [seller.id],
       endsAt: 0
     };
     startAuctionPreview(roomId);
@@ -778,13 +828,11 @@ io.on('connection', (socket) => {
     auc.highestBidderPiece = player.piece;
     auc.passedIds = auc.type === 'private' ? [auc.sellerId] : [];
 
-    // Close immediately if solo testing or no other eligible players can outbid
     const otherEligible = room.players.filter(p => p.id !== player.id && p.id !== auc.sellerId);
     if (otherEligible.length === 0) {
       return closeAuction(roomId);
     }
 
-    // Reset auction clock to a fresh 30-second increment after each bid
     startAuctionTimer(roomId);
     broadcastState(roomId);
   });
@@ -811,7 +859,6 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     usageStats.activeConnections = Math.max(0, usageStats.activeConnections - 1);
-    // Clean up player from active game rooms safely
     for (const [roomId, room] of Object.entries(gameRooms)) {
       const idx = room.players.findIndex(p => p.id === socket.id);
       if (idx !== -1) {
