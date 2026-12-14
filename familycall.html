@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  
+  <!-- Prevent TLS bypass/downgrades and enforce secure external resource loading -->
+  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests;">
+
+  <title>ZeroPhone Family — Encrypted Browser Video Calling</title>
+  <meta name="description" content="ZeroPhone Family is a completely free, privacy-first browser video calling app. No downloads or accounts required.">
+  <meta name="author" content="FourthRoom">
+  <link rel="canonical" href="https://fourthroom.org/family.html">
+
+  <!-- OPEN GRAPH -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fourthroom.org/family.html">
+  <meta property="og:title" content="ZeroPhone Family — Encrypted Web Video Calling">
+  <meta property="og:description" content="Instant, private video and voice calling right from your browser. No downloads or accounts required.">
+  <meta property="og:image" content="https://fourthroom.org/family-icon.svg">
+
+  <!-- FAVICON & PWA ICONS -->
+  <link rel="icon" type="image/svg+xml" href="family-icon.svg">
+  <link rel="shortcut icon" type="image/svg+xml" href="family-icon.svg">
+  <link rel="apple-touch-icon" href="family-icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ZeroPhone Family">
+  <meta name="theme-color" content="#121212">
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #121212;
+      color: #fff;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    /* Clean Brand Header (No Tabs) */
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1c1c1e;
+      border-bottom: 2px solid #333;
+      padding: 12px 15px;
+    }
+
+    .brand-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .app-header-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      object-fit: cover;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    .app-brand-title {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      color: #fff;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .container {
+      padding: 10px 15px;
+      max-width: 100%;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    /* SIMPLIFIED WEBPHONE CARD */
+    .webphone-simplified-card {
+      background: #1c1c1e;
+      border: 1px solid #333;
+      border-radius: 16px;
+      max-width: 580px;
+      margin: 15px auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .step-row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #151516;
+      border: 1px solid #2a2a2d;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .step-title-green {
+      color: #30d158;
+      font-weight: bold;
+      font-size: 14px;
+      white-space: nowrap;
+      text-align: left;
+    }
+
+    .webphone-input-field {
+      flex: 1;
+      padding: 8px 12px;
+      font-size: 16px;
+      border-radius: 6px;
+      background: #2c2c2e;
+      color: #fff;
+      border: 1px solid #444;
+      text-align: left;
+    }
+
+    /* ROUND ACTION BUTTONS */
+    .btn-round-red {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #ff3b30;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(255, 59, 48, 0.35);
+      transition: transform 0.1s, background 0.2s;
+      line-height: 1.1;
+      flex-shrink: 0;
+      text-decoration: none;
+    }
+    .btn-round-red:hover { background: #d70015; }
+    .btn-round-red:active { transform: scale(0.92); }
+
+    .btn-round-blue {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #0a84ff;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(10, 132, 255, 0.35);
+      transition: transform 0.1s, background 0.2s;
+      line-height: 1.1;
+      flex-shrink: 0;
+      text-decoration: none;
+    }
+    .btn-round-blue:hover { background: #0066cc; }
+    .btn-round-blue:active { transform: scale(0.92); }
+
+    /* SQUARE RED START BUTTON FOR STEP 4 */
+    .btn-square-start-red {
+      width: 65px;
+      height: 60px;
+      background: #ff3b30;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 4px 12px rgba(255, 59, 48, 0.4);
+      transition: transform 0.1s, background 0.2s;
+      flex-shrink: 0;
+      line-height: 1.1;
+    }
+    .btn-square-start-red:hover { background: #d70015; }
+    .btn-square-start-red:active { transform: scale(0.92); }
+
+    /* VINTAGE TOGGLE SWITCH CONTROL */
+    .vintage-toggle-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #1c1c1e;
+      border: 1px solid #444;
+      border-radius: 10px;
+      padding: 6px 8px;
+      gap: 4px;
+      box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.8);
+      flex-shrink: 0;
+    }
+
+    .toggle-label-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 9px;
+      font-weight: bold;
+      color: #aaa;
+    }
+
+    .indicator-light {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #333;
+      border: 1px solid #555;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+
+    .indicator-light.active-red {
+      background: #ff3b30;
+      box-shadow: 0 0 6px #ff3b30, 0 0 10px #ff3b30;
+    }
+
+    .switch-container {
+      position: relative;
+      width: 22px;
+      height: 44px;
+    }
+
+    .switch-container input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider-track {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #2c2c2e;
+      border: 2px solid #555;
+      border-radius: 12px;
+      transition: 0.2s;
+    }
+
+    .slider-track:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 14px;
+      left: 2px;
+      top: 2px;
+      background-color: #aaa;
+      border-radius: 6px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+      transition: 0.2s;
+    }
+
+    input:checked + .slider-track:before {
+      transform: translateY(20px);
+      background-color: #ff3b30;
+    }
+
+    /* IN-CALL CONTROLS BAR */
+    .incall-controls-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+      margin-top: 15px;
+      flex-wrap: wrap;
+    }
+
+    .btn-media-toggle {
+      background: #2c2c2e;
+      color: #fff;
+      border: 1px solid #555;
+      border-radius: 50%;
+      width: 52px;
+      height: 52px;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s, border 0.2s;
+    }
+    .btn-media-toggle.muted {
+      background: #ff3b30;
+      border-color: #d70015;
+    }
+    .btn-media-toggle.warning {
+      background: #ff9500;
+      border-color: #cc7700;
+      color: #000;
+    }
+
+    .btn-red-end {
+      background: #ff3b30;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 16px;
+      padding: 12px 24px;
+      border-radius: 10px;
+      border: none;
+      box-shadow: 0 4px 12px rgba(255, 59, 48, 0.4);
+    }
+    .btn-red-end:hover { background: #d70015; }
+
+    #status {
+      font-weight: bold;
+      color: #30d158;
+      margin-bottom: 4px;
+    }
+
+    /* ALL-SCREEN SQUARE (1:1) DYNAMIC VIDEO GRID */
+    .video-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 480px);
+      gap: 12px;
+      justify-content: center;
+      align-content: center;
+      margin: 10px auto;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    .video-grid.peers-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .video-grid.peers-3,
+    .video-grid.peers-4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, auto);
+    }
+
+    .video-card {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    video {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #000;
+      border-radius: 14px;
+      border: 2px solid #333;
+      object-fit: cover;
+      display: block;
+    }
+
+    #localVideo {
+      transform: scaleX(-1);
+    }
+
+    @media (max-width: 520px) {
+      .video-grid {
+        gap: 8px;
+        margin-top: 6px;
+      }
+      video {
+        border-radius: 8px;
+      }
+      .video-card h3 {
+        font-size: 11px !important;
+        margin: 0 0 3px 0 !important;
+      }
+    }
+
+    /* FLOATING RETURN TO ZEROPHONE POPUP */
+    .modal-return-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 99999;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-return-content {
+      background: #1c1c1e;
+      border: 2px solid #30d158;
+      border-radius: 16px;
+      padding: 30px 20px;
+      max-width: 360px;
+      width: 85%;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9);
+    }
+
+    .btn-return-app {
+      background: #30d158;
+      color: #000;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(48, 209, 88, 0.4);
+    }
+
+    /* INVITE SINGLE-BUTTON ENTRY BOX */
+    #responderAccessBox {
+      display: none;
+      background: #1c1c1e;
+      border: 2px solid #30d158;
+      border-radius: 20px;
+      padding: 40px 20px;
+      max-width: 450px;
+      margin: 40px auto;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    }
+
+    .btn-mega-enter {
+      background: #30d158;
+      color: #000;
+      font-size: 24px;
+      font-weight: 900;
+      padding: 20px 32px;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 6px 20px rgba(48, 209, 88, 0.4);
+    }
+
+    /* PRIVACY FOOTER BADGE */
+    .privacy-notice-badge {
+      margin-top: 25px;
+      font-size: 12px;
+      color: #888;
+      background: #18181a;
+      border: 1px solid #2a2a2d;
+      border-radius: 20px;
+      padding: 8px 16px;
+      display: inline-block;
+      max-width: 90%;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="returnModal" class="modal-return-overlay">
+    <div class="modal-return-content">
+      <h3 style="color: #30d158; margin-top: 0; font-size: 20px;">📞 Call Cell Initiated</h3>
+      <p style="color: #ccc; font-size: 14px; margin-bottom: 20px;">
+        When finished notifying your party, return to start your secure video call.
+      </p>
+      <button class="btn-return-app" onclick="closeReturnModal()">Return To ZeroPhone</button>
+    </div>
+  </div>
+
+  <div id="mainHeader" class="top-header">
+    <div class="brand-container">
+      <h1 class="app-brand-title">
+        <img src="family-icon.svg" alt="Sequoia Tree Icon" class="app-header-logo" onerror="this.style.display='none'">
+        ZeroPhone Family
+      </h1>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <div id="responderAccessBox">
+      <h2 id="inviteTitleText" style="font-size:24px; margin-top:0; color:#30d158;">You have been invited to a Video Call!</h2>
+      <p style="color:#aaa; font-size:15px; margin-bottom:25px;">Tap the big green button below to enter directly:</p>
+      <button id="megaEnterBtn" class="btn-mega-enter">📹 Enter Video Call</button>
+    </div>
+
+    <div id="status">Connected to Server</div>
+
+    <div id="webphoneMainSection">
+      <div class="webphone-simplified-card">
+
+        <div class="step-row-item">
+          <span class="step-title-green">Step 1:</span>
+          <input type="text" id="callerName" class="webphone-input-field" placeholder="Enter Your Name">
+        </div>
+
+        <div class="step-row-item">
+          <span class="step-title-green">Step 2:</span>
+          <input type="text" id="roomId" class="webphone-input-field" placeholder="Enter Room Name">
+        </div>
+
+        <div class="step-row-item">
+          <span class="step-title-green">Step 3: Call Cell To Invite:</span>
+          <a id="callCellBtn" href="tel:" class="btn-round-red" onclick="triggerCellCall(event)">
+            <span style="font-size:14px;">📞</span>
+            <span>Call Cell</span>
+          </a>
+        </div>
+
+        <div class="step-row-item">
+          <span class="step-title-green">Send Text/E-mail Invite:</span>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <button id="inviteSendBtn" class="btn-round-blue" onclick="sendInvite()">
+              <span style="font-size:14px;">✉️</span>
+              <span>Send<br>Invite</span>
+            </button>
+
+            <div class="vintage-toggle-panel">
+              <div class="toggle-label-group">
+                <span id="textLightPhone" class="indicator-light active-red"></span>
+                <span>Text</span>
+              </div>
+
+              <label class="switch-container">
+                <input type="checkbox" id="phoneInviteToggle" onchange="toggleInviteMode()">
+                <span class="slider-track"></span>
+              </label>
+
+              <div class="toggle-label-group">
+                <span id="emailLightPhone" class="indicator-light"></span>
+                <span>E-mail</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-row-item">
+          <span class="step-title-green" style="font-size: 15px;">Step 4: Start Video Call</span>
+          <button id="joinVideoBtn" class="btn-square-start-red" onclick="startCall()">
+            <span style="font-size: 16px;">📹</span>
+            <span>Start Call</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <div id="videoStreamView" class="video-grid" style="display:none;">
+      <div class="video-card">
+        <h3 style="margin: 0 0 8px 0; font-size: 14px;">Local Stream (You)</h3>
+        <video id="localVideo" autoplay playsinline muted></video>
+      </div>
+    </div>
+
+    <div id="inCallControls" class="incall-controls-bar" style="display:none;">
+      <button id="toggleMicBtn" class="btn-media-toggle" onclick="toggleAudio()" title="Mute/Unmute Mic">🎙️</button>
+      <button id="toggleCamBtn" class="btn-media-toggle" onclick="toggleVideo()" title="Turn Camera On/Off">📹</button>
+      <button id="toggleSnapshotBtn" class="btn-media-toggle" onclick="toggleSnapshotMode()" title="Toggle Low-Bandwidth Snapshot Mode (1 FPS)">🐢</button>
+      <button id="hangUpBtn" class="btn-red-end" onclick="hangUpCall()">🔴 End Call</button>
+    </div>
+
+    <div class="privacy-notice-badge">
+      🔒 <b>End-to-End Encrypted:</b> All video and voice streams are encrypted directly between devices via WebRTC. Zero data is logged, stored, or shared.
+    </div>
+
+  </div>
+
+  <script>
+    const SIGNALING_SERVER = "https://webrtc-signaling-do2l.onrender.com";
+
+    const socket = io(SIGNALING_SERVER);
+    let localStream = null;
+    let peerConnections = {};
+
+    let isAudioMuted = false;
+    let isVideoMuted = false;
+    let snapshotModeActive = false;
+    let networkMonitorInterval = null;
+
+    const roomIdInput = document.getElementById('roomId');
+    const callerNameInput = document.getElementById('callerName');
+    const statusDiv = document.getElementById('status');
+
+    // TURN BACKUP + STUN FALLBACK
+    let rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+    async function loadIceServers() {
+      try {
+        const res = await fetch(`${SIGNALING_SERVER}/api/ice-servers`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.iceServers && data.iceServers.length > 0) {
+            rtcConfig = { iceServers: data.iceServers };
+          }
+        }
+      } catch (err) {
+        console.warn("Using fallback STUN servers:", err);
+      }
+    }
+
+    // DYNAMIC GRID LAYOUT ADJUSTER (SQUARE FRAMES FOR 1, 2, 3, AND 4 PARTICIPANTS)
+    function updateGridLayout() {
+      const grid = document.getElementById('videoStreamView');
+      if (!grid) return;
+      const count = grid.querySelectorAll('.video-card').length;
+      grid.classList.remove('peers-2', 'peers-3', 'peers-4');
+      if (count === 2) {
+        grid.classList.add('peers-2');
+      } else if (count === 3) {
+        grid.classList.add('peers-3');
+      } else if (count >= 4) {
+        grid.classList.add('peers-4');
+      }
+    }
+
+    // STEP 3: TRIGGER CELL CALL & 10s RETURN POPUP
+    function triggerCellCall(event) {
+      const number = prompt("Enter phone number to call (optional):", "");
+      const callLink = document.getElementById('callCellBtn');
+
+      if (number && number.trim()) {
+        callLink.href = `tel:${encodeURIComponent(number.trim())}`;
+      } else {
+        callLink.href = "tel:";
+      }
+
+      setTimeout(() => {
+        document.getElementById('returnModal').style.display = 'flex';
+      }, 10000);
+    }
+
+    function closeReturnModal() {
+      document.getElementById('returnModal').style.display = 'none';
+    }
+
+    // TOGGLE MODE LOGIC (SMS vs EMAIL)
+    function toggleInviteMode() {
+      const isEmail = document.getElementById('phoneInviteToggle').checked;
+      document.getElementById('textLightPhone').className = isEmail ? 'indicator-light' : 'indicator-light active-red';
+      document.getElementById('emailLightPhone').className = isEmail ? 'indicator-light active-red' : 'indicator-light';
+    }
+
+    // INVITATION DISPATCHER (SMS vs EMAIL)
+    function sendInvite() {
+      const name = callerNameInput.value.trim() || 'Someone';
+      const currentRoom = roomIdInput.value.trim() || 'room1';
+      const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(currentRoom)}`;
+      const isEmail = document.getElementById('phoneInviteToggle').checked;
+
+      if (isEmail) {
+        const subject = `ZeroPhone Invitation from ${name}`;
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const emailBody = `Hello!\n\n${name} is hoping to Video Call with you @ ${timeStr}.\n\nPress here to join directly:\n${inviteUrl}\n\nSee You Soon,\n${name}`;
+        window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
+      } else {
+        const smsMessage = `Knock, Knock!\n\n${name} would like to have a video call with you. Press here to join: ${inviteUrl}`;
+        window.location.href = `sms:?&body=${encodeURIComponent(smsMessage)}`;
+      }
+    }
+
+    // URL PARAMETER HANDLING (?room=...)
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomParam = urlParams.get('room');
+    if (roomParam) {
+      roomIdInput.value = roomParam;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadIceServers();
+
+      if (roomParam) {
+        document.getElementById('mainHeader').style.display = 'none';
+        document.getElementById('webphoneMainSection').style.display = 'none';
+        document.getElementById('videoStreamView').style.display = 'none';
+        document.getElementById('status').style.display = 'none';
+        document.getElementById('responderAccessBox').style.display = 'block';
+      }
+    });
+
+    document.getElementById('megaEnterBtn').addEventListener('click', () => {
+      document.getElementById('responderAccessBox').style.display = 'none';
+      document.getElementById('mainHeader').style.display = 'flex';
+      document.getElementById('status').style.display = 'block';
+      startCall();
+    });
+
+    socket.on('connect', () => {
+      statusDiv.innerText = "Connected to Server";
+      statusDiv.style.color = "#30d158";
+    });
+
+    socket.on('connect_error', () => {
+      statusDiv.innerText = "Waking up server (please wait)...";
+      statusDiv.style.color = "#ff9500";
+    });
+
+    // LOW BANDWIDTH "SNAPSHOT" MODE CONTROLS (1 FPS / 40 kbps / Half-Res)
+    async function applyVideoProfile(pc, profile) {
+      if (!pc) return;
+      const senders = pc.getSenders();
+      const videoSender = senders.find(s => s.track && s.track.kind === 'video');
+      if (!videoSender) return;
+
+      const params = videoSender.getParameters();
+      if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+
+      if (profile === 'snapshot') {
+        params.encodings[0].maxFramerate = 1;
+        params.encodings[0].maxBitrate = 40000;
+        params.encodings[0].scaleResolutionDownBy = 2;
+      } else {
+        delete params.encodings[0].maxFramerate;
+        delete params.encodings[0].maxBitrate;
+        params.encodings[0].scaleResolutionDownBy = 1;
+      }
+
+      try {
+        await videoSender.setParameters(params);
+      } catch (e) {
+        console.warn("Failed to apply video encoding parameters:", e);
+      }
+    }
+
+    async function toggleSnapshotMode() {
+      snapshotModeActive = !snapshotModeActive;
+      const btn = document.getElementById('toggleSnapshotBtn');
+
+      if (snapshotModeActive) {
+        btn.classList.add('warning');
+        statusDiv.innerText = "🐢 Snapshot Mode Enabled (Saving Data/Network)";
+        statusDiv.style.color = "#ff9500";
+      } else {
+        btn.classList.remove('warning');
+        statusDiv.innerText = "Live Connected!";
+        statusDiv.style.color = "#30d158";
+      }
+
+      for (let id in peerConnections) {
+        const pc = peerConnections[id];
+        await applyVideoProfile(pc, snapshotModeActive ? 'snapshot' : 'normal');
+
+        if (pc.controlChannel && pc.controlChannel.readyState === 'open') {
+          pc.controlChannel.send(JSON.stringify({
+            type: snapshotModeActive ? 'request-snapshot' : 'request-normal'
+          }));
+        }
+      }
+    }
+
+    // AUTOMATIC SLOW-NETWORK MONITOR
+    function startNetworkMonitor() {
+      if (networkMonitorInterval) clearInterval(networkMonitorInterval);
+      networkMonitorInterval = setInterval(async () => {
+        if (snapshotModeActive || Object.keys(peerConnections).length === 0) return;
+
+        let badNetworkDetected = false;
+
+        for (let id in peerConnections) {
+          const pc = peerConnections[id];
+          try {
+            const stats = await pc.getStats();
+            stats.forEach(report => {
+              if (report.type === 'candidate-pair' && report.state === 'succeeded') {
+                if (report.currentRoundTripTime > 0.8) badNetworkDetected = true;
+              }
+              if (report.type === 'inbound-rtp' && report.kind === 'video') {
+                const lost = report.packetsLost || 0;
+                const received = report.packetsReceived || 0;
+                if (lost > 50 && (lost / (received + lost)) > 0.1) {
+                  badNetworkDetected = true;
+                }
+              }
+            });
+          } catch (e) {}
+        }
+
+        if (badNetworkDetected) {
+          console.warn("Severe network drops detected. Auto-enabling Snapshot mode.");
+          toggleSnapshotMode();
+        }
+      }, 5000);
+    }
+
+    function stopNetworkMonitor() {
+      if (networkMonitorInterval) {
+        clearInterval(networkMonitorInterval);
+        networkMonitorInterval = null;
+      }
+    }
+
+    // START MULTI-PARTY VIDEO CALL
+    async function startCall() {
+      const roomId = roomIdInput.value.trim();
+      if (!roomId) return alert("Please enter a room name");
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return alert("Camera and microphone access require a secure connection (HTTPS) or localhost.");
+      }
+
+      await loadIceServers();
+
+      const mediaConfigs = [
+        { audio: true, video: true },
+        { audio: true, video: { facingMode: 'user' } }
+      ];
+
+      localStream = null;
+      for (const config of mediaConfigs) {
+        try {
+          localStream = await navigator.mediaDevices.getUserMedia(config);
+          if (localStream) break;
+        } catch (e) {
+          console.warn("Attempting relaxed media constraints...", e);
+        }
+      }
+
+      if (!localStream) {
+        return alert("Unable to access camera or microphone. Please check browser permissions and ensure no other application is using your camera.");
+      }
+
+      const localVid = document.getElementById('localVideo');
+      localVid.srcObject = localStream;
+
+      try {
+        await localVid.play();
+      } catch (err) {
+        console.warn("Autoplay notice:", err);
+      }
+
+      document.getElementById('videoStreamView').style.display = 'grid';
+      document.getElementById('inCallControls').style.display = 'flex';
+      document.getElementById('webphoneMainSection').style.display = 'none';
+
+      updateGridLayout();
+      socket.emit('join-room', roomId);
+      statusDiv.innerText = `Joined room: ${roomId}. Waiting for peers...`;
+
+      startNetworkMonitor();
+    }
+
+    // IN-CALL CONTROLS: AUDIO & VIDEO MUTE TOGGLES
+    function toggleAudio() {
+      if (localStream) {
+        const audioTrack = localStream.getAudioTracks()[0];
+        if (audioTrack) {
+          isAudioMuted = !isAudioMuted;
+          audioTrack.enabled = !isAudioMuted;
+          const micBtn = document.getElementById('toggleMicBtn');
+          if (isAudioMuted) {
+            micBtn.innerHTML = "🎙️🚫";
+            micBtn.classList.add('muted');
+          } else {
+            micBtn.innerHTML = "🎙️";
+            micBtn.classList.remove('muted');
+          }
+        }
+      }
+    }
+
+    function toggleVideo() {
+      if (localStream) {
+        const videoTrack = localStream.getVideoTracks()[0];
+        if (videoTrack) {
+          isVideoMuted = !isVideoMuted;
+          videoTrack.enabled = !isVideoMuted;
+          const camBtn = document.getElementById('toggleCamBtn');
+          if (isVideoMuted) {
+            camBtn.innerHTML = "📹🚫";
+            camBtn.classList.add('muted');
+          } else {
+            camBtn.innerHTML = "📹";
+            camBtn.classList.remove('muted');
+          }
+        }
+      }
+    }
+
+    function hangUpCall() {
+      stopNetworkMonitor();
+      snapshotModeActive = false;
+      document.getElementById('toggleSnapshotBtn').classList.remove('warning');
+
+      if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+        localStream = null;
+      }
+
+      Object.keys(peerConnections).forEach(id => {
+        if (peerConnections[id]) peerConnections[id].close();
+      });
+      peerConnections = {};
+
+      const grid = document.getElementById('videoStreamView');
+      grid.innerHTML = `
+        <div class="video-card">
+          <h3 style="margin: 0 0 8px 0; font-size: 14px;">Local Stream (You)</h3>
+          <video id="localVideo" autoplay playsinline muted></video>
+        </div>
+      `;
+
+      statusDiv.innerText = "Call ended.";
+      statusDiv.style.color = "#ff3b30";
+
+      document.getElementById('inCallControls').style.display = 'none';
+      document.getElementById('videoStreamView').style.display = 'none';
+      document.getElementById('mainHeader').style.display = 'flex';
+      document.getElementById('webphoneMainSection').style.display = 'block';
+
+      isAudioMuted = false;
+      isVideoMuted = false;
+      document.getElementById('toggleMicBtn').innerHTML = "🎙️";
+      document.getElementById('toggleMicBtn').classList.remove('muted');
+      document.getElementById('toggleCamBtn').innerHTML = "📹";
+      document.getElementById('toggleCamBtn').classList.remove('muted');
+
+      updateGridLayout();
+    }
+
+    // WEBRTC SIGNALING HANDLERS
+    socket.on('user-joined', async ({ socketId }) => {
+      statusDiv.innerText = "Peer joining... Connecting media!";
+      const pc = createPeerConnection(socketId);
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      socket.emit('offer', { offer, targetId: socketId, isAudioOnly: false });
+    });
+
+    socket.on('offer', async ({ offer, senderId }) => {
+      statusDiv.innerText = "Connecting media stream...";
+      const pc = createPeerConnection(senderId);
+
+      await pc.setRemoteDescription(new RTCSessionDescription(offer));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+
+      socket.emit('answer', { answer, targetId: senderId });
+    });
+
+    socket.on('answer', async ({ answer, senderId }) => {
+      statusDiv.innerText = snapshotModeActive ? "🐢 Snapshot Mode Enabled" : "Live Connected!";
+      statusDiv.style.color = snapshotModeActive ? "#ff9500" : "#30d158";
+      if (peerConnections[senderId]) {
+        await peerConnections[senderId].setRemoteDescription(new RTCSessionDescription(answer));
+      }
+    });
+
+    socket.on('ice-candidate', async ({ candidate, senderId }) => {
+      if (peerConnections[senderId]) {
+        await peerConnections[senderId].addIceCandidate(new RTCIceCandidate(candidate));
+      }
+    });
+
+    socket.on('user-disconnected', ({ socketId }) => {
+      if (peerConnections[socketId]) {
+        peerConnections[socketId].close();
+        delete peerConnections[socketId];
+      }
+      const remoteCard = document.getElementById(`card-${socketId}`);
+      if (remoteCard) remoteCard.remove();
+
+      const count = Object.keys(peerConnections).length;
+      statusDiv.innerText = count > 0 ? `Connected with ${count} peer(s)` : "Waiting for peers...";
+      updateGridLayout();
+    });
+
+    async function handleDataChannelMessage(event, senderId) {
+      try {
+        const msg = JSON.parse(event.data);
+        const pc = peerConnections[senderId];
+        if (!pc) return;
+
+        if (msg.type === 'request-snapshot') {
+          await applyVideoProfile(pc, 'snapshot');
+        } else if (msg.type === 'request-normal') {
+          await applyVideoProfile(pc, 'normal');
+        }
+      } catch (err) {
+        console.warn("Control message parsing error:", err);
+      }
+    }
+
+    function createPeerConnection(targetSocketId) {
+      if (peerConnections[targetSocketId]) return peerConnections[targetSocketId];
+
+      const pc = new RTCPeerConnection(rtcConfig);
+      peerConnections[targetSocketId] = pc;
+
+      // Negotiated DataChannel for bandwidth/snapshot control signaling
+      const dc = pc.createDataChannel('bandwidth-control', { negotiated: true, id: 1 });
+      pc.controlChannel = dc;
+
+      dc.onopen = () => {
+        if (snapshotModeActive) {
+          dc.send(JSON.stringify({ type: 'request-snapshot' }));
+          applyVideoProfile(pc, 'snapshot');
+        }
+      };
+
+      dc.onmessage = (e) => handleDataChannelMessage(e, targetSocketId);
+
+      if (localStream) {
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+      }
+
+      pc.ontrack = (event) => {
+        let remoteCard = document.getElementById(`card-${targetSocketId}`);
+        if (!remoteCard) {
+          remoteCard = document.createElement('div');
+          remoteCard.className = 'video-card';
+          remoteCard.id = `card-${targetSocketId}`;
+          remoteCard.innerHTML = `
+            <h3 style="margin: 0 0 8px 0; font-size: 14px;">Peer Stream</h3>
+            <video id="video-${targetSocketId}" autoplay playsinline></video>
+          `;
+          document.getElementById('videoStreamView').appendChild(remoteCard);
+          updateGridLayout();
+        }
+
+        const videoEl = document.getElementById(`video-${targetSocketId}`);
+        videoEl.srcObject = event.streams[0];
+        videoEl.play().catch(e => console.warn("Remote stream play trigger:", e));
+        statusDiv.innerText = snapshotModeActive ? "🐢 Snapshot Mode Enabled" : "Live Connected!";
+      };
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate) {
+          socket.emit('ice-candidate', { candidate: event.candidate, targetId: targetSocketId });
+        }
+      };
+
+      return pc;
+    }
+  </script>
+</body>
+</html>
