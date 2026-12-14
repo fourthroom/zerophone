@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ZeroPhone Elder — Simple Senior Video & Voice Calling</title>
+  <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="ZeroPhone Elder">
@@ -41,19 +42,13 @@
 
 <body class="bg-[#121212] text-white font-sans antialiased selection:bg-[#30d158] selection:text-black min-h-screen overflow-x-hidden">
 
-  <!-- =====================================================================
-       TOAST NOTIFICATION BANNER (Replaces alert() for clean UX)
-       ===================================================================== -->
+  <!-- TOAST NOTIFICATION BANNER -->
   <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] pointer-events-none w-[92%] max-w-md flex flex-col items-center gap-2"></div>
 
-  <!-- =====================================================================
-       VIEW 1: HOMESCREEN VIEW (Default Elder Interface)
-       ===================================================================== -->
+  <!-- VIEW 1: HOMESCREEN VIEW -->
   <div id="view-homescreen" class="min-h-screen flex flex-col justify-between">
-    <!-- Minimal High-Contrast Top Bar -->
     <header class="w-full bg-[#1c1c1e] border-b border-neutral-800 px-5 sm:px-8 py-4 flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <!-- Inline SVG ZeroPhone Emblem -->
         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#1b5e35] border-2 border-[#30d158] flex items-center justify-center shadow-md shrink-0">
           <svg class="w-6 h-6 sm:w-7 sm:h-7 text-[#30d158]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
@@ -62,28 +57,22 @@
         <div class="flex flex-col">
           <div class="flex items-center gap-2.5">
             <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">ZeroPhone</h1>
-            <!-- Subtle Connection Status Dot -->
             <span id="server-status-dot" title="Connecting to ZeroPhone Server..." class="w-3 h-3 rounded-full bg-amber-400 animate-pulse inline-block ring-4 ring-amber-400/20 transition-colors"></span>
           </div>
           <span id="server-status-label" class="text-xs sm:text-sm text-neutral-400 font-medium">Connecting...</span>
         </div>
       </div>
 
-      <!-- Large Easy-to-Read Clock & Date -->
       <div class="text-right">
         <div id="clock-time" class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white tabular-nums leading-none">--:--</div>
         <div id="clock-date" class="text-sm sm:text-lg font-semibold text-neutral-300 mt-1">Loading date...</div>
       </div>
     </header>
 
-    <!-- Main Area: Centered Adaptive Large Call Tiles -->
     <main class="flex-1 w-full flex flex-col items-center justify-center px-4 sm:px-8 pt-6 pb-32">
-      <div id="homescreen-tiles-grid" class="grid w-full mx-auto place-items-stretch">
-        <!-- Tiles rendered dynamically by renderHomescreen() -->
-      </div>
+      <div id="homescreen-tiles-grid" class="grid w-full mx-auto place-items-stretch"></div>
     </main>
 
-    <!-- Fixed Bottom-Right Caregiver Settings Button (5-Click Guard) -->
     <button
       id="settings-trigger-btn"
       type="button"
@@ -96,7 +85,6 @@
         <span>Settings</span>
       </div>
       <span class="text-[11px] sm:text-xs text-neutral-400 font-medium mt-0.5">(Click 5 x To Open)</span>
-      <!-- 5 Subtle Click Progress Dots -->
       <div id="settings-click-dots" class="flex items-center justify-center gap-1.5 mt-2" aria-hidden="true">
         <span class="w-2 h-2 rounded-full bg-neutral-700 transition-all duration-200"></span>
         <span class="w-2 h-2 rounded-full bg-neutral-700 transition-all duration-200"></span>
@@ -107,11 +95,8 @@
     </button>
   </div>
 
-  <!-- =====================================================================
-       VIEW 2: CAREGIVER SETTINGS SCREEN (Separate View)
-       ===================================================================== -->
+  <!-- VIEW 2: CAREGIVER SETTINGS SCREEN -->
   <div id="view-settings" class="hidden min-h-screen bg-[#121212] pb-16">
-    <!-- Sticky Header -->
     <header class="sticky top-0 z-30 bg-[#1c1c1e]/95 backdrop-blur border-b border-neutral-800 px-4 sm:px-8 py-4">
       <div class="max-w-3xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -131,14 +116,14 @@
     </header>
 
     <main class="max-w-3xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
-      <!-- SECTION A: Elder's Name / Device Profile -->
+      <!-- SECTION A: Elder's Name / Device Profile & Call Notifications -->
       <section class="bg-[#1c1c1e] border border-neutral-800 rounded-3xl p-5 sm:p-6 shadow-xl">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h3 class="text-lg sm:text-xl font-extrabold text-white">Elder's Name / Device Profile</h3>
           <span id="profile-saved-badge" class="text-xs font-bold text-[#30d158] opacity-0 transition-opacity duration-300">✓ Saved</span>
         </div>
         <p class="text-sm text-neutral-400 mb-3">
-          Optional name shown to family members when they open a ZeroPhone invite link (e.g., "Mom" or "Grandpa").
+          Optional name shown to family members when they receive a call notification or invite link (e.g., "Mom" or "Grandpa").
         </p>
         <input
           type="text"
@@ -148,6 +133,29 @@
           oninput="saveElderProfile()"
           class="w-full bg-[#121212] border border-neutral-700 focus:border-[#30d158] focus:outline-none rounded-2xl px-4 py-3.5 text-lg font-semibold text-white placeholder-neutral-500 transition-colors"
         />
+
+        <!-- Incoming Lock-Screen Call Notifications Setup -->
+        <div class="mt-4 pt-4 border-t border-neutral-800 space-y-3">
+          <label for="my-phone-input" class="block text-sm font-bold text-neutral-300">
+            This Device's Phone Number (for incoming call alerts)
+          </label>
+          <input
+            type="tel"
+            id="my-phone-input"
+            placeholder="e.g., 555-0142"
+            class="w-full bg-[#121212] border border-neutral-700 focus:border-[#30d158] focus:outline-none rounded-2xl px-4 py-3 text-base font-semibold text-white placeholder-neutral-500"
+          />
+          <button
+            type="button"
+            onclick="enableCallNotifications()"
+            class="w-full bg-[#1b5e35] hover:bg-[#227543] border-2 border-[#30d158] text-white font-extrabold text-base py-3.5 rounded-2xl cursor-pointer transition-colors touch-manipulation"
+          >
+            🔔 Enable Incoming Call Notifications
+          </button>
+          <p class="text-xs text-neutral-400">
+            On iPhone/iPad, tap <strong>Share → Add to Home Screen</strong> first, then open from the Home Screen to enable alerts.
+          </p>
+        </div>
       </section>
 
       <!-- SECTION B: Add / Edit Contact Form -->
@@ -168,7 +176,6 @@
           <input type="hidden" id="edit-contact-id" value="" />
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Contact Name -->
             <div>
               <label for="contact-name-input" class="block text-sm font-bold text-neutral-300 mb-1.5">
                 Contact Name <span class="text-[#ff3b30]">*</span>
@@ -184,7 +191,6 @@
               />
             </div>
 
-            <!-- Phone Number -->
             <div>
               <label for="contact-phone-input" class="block text-sm font-bold text-neutral-300 mb-1.5">
                 Phone Number <span class="text-[#ff3b30]">*</span>
@@ -201,7 +207,6 @@
             </div>
           </div>
 
-          <!-- Call Action Dropdown -->
           <div>
             <label for="contact-mode-select" class="block text-sm font-bold text-neutral-300 mb-1.5">
               Call Action
@@ -216,7 +221,6 @@
             </select>
           </div>
 
-          <!-- Optional Custom Room Name (for ZeroPhone WebRTC mode) -->
           <div id="custom-room-wrapper" class="bg-[#121212]/70 border border-neutral-800 rounded-2xl p-4">
             <label for="contact-room-input" class="block text-sm font-bold text-neutral-300 mb-1">
               ZeroPhone Room Name <span class="text-neutral-500 font-normal">(Optional)</span>
@@ -234,7 +238,6 @@
             </p>
           </div>
 
-          <!-- Show on Homescreen Checkbox -->
           <label class="flex items-center gap-3.5 bg-[#121212] border border-neutral-800 rounded-2xl p-4 cursor-pointer select-none">
             <input
               type="checkbox"
@@ -248,7 +251,6 @@
             </div>
           </label>
 
-          <!-- Submit Button -->
           <button
             id="form-submit-btn"
             type="submit"
@@ -267,24 +269,17 @@
             <p id="address-bank-summary" class="text-xs sm:text-sm text-neutral-400 mt-0.5">0 contacts saved</p>
           </div>
         </div>
-
-        <div id="address-bank-list" class="space-y-4">
-          <!-- Contact cards rendered dynamically by renderAddressBank() -->
-        </div>
+        <div id="address-bank-list" class="space-y-4"></div>
       </section>
 
-      <!-- Subtle Privacy Footer -->
       <p class="text-center text-xs text-neutral-500 px-4">
         🔒 Powered by ZeroPhone peer-to-peer WebRTC. All contacts stay stored privately on this device.
       </p>
     </main>
   </div>
 
-  <!-- =====================================================================
-       VIEW 3: ACTIVE CALL SCREEN (Replaces Homescreen During Call)
-       ===================================================================== -->
+  <!-- VIEW 3: ACTIVE CALL SCREEN -->
   <div id="view-call" class="hidden min-h-screen flex flex-col justify-between bg-[#121212]">
-    <!-- Top Call Status Banner -->
     <header class="w-full bg-[#1c1c1e] border-b border-neutral-800 px-5 sm:px-8 py-4 sm:py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
       <div class="flex items-center justify-center sm:justify-start gap-3">
         <span id="call-status-dot" class="w-4 h-4 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
@@ -298,18 +293,14 @@
         <span id="snapshot-mode-badge" class="hidden bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs sm:text-sm font-bold px-3 py-1 rounded-full">
           🐢 Saving Bandwidth
         </span>
-        <!-- Large Live Call Duration Timer -->
         <div id="call-timer" class="text-3xl sm:text-4xl font-black text-[#30d158] tabular-nums tracking-wider bg-[#121212] border border-neutral-800 px-4 py-1.5 rounded-2xl">
           00:00
         </div>
       </div>
     </header>
 
-    <!-- Center Video & Waiting Stage -->
     <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-4 flex items-center justify-center">
       <div class="relative w-full h-[52vh] sm:h-[58vh] min-h-[300px] bg-[#1c1c1e] border-2 border-neutral-800 rounded-3xl overflow-hidden shadow-2xl flex items-center justify-center">
-
-        <!-- Waiting / Ringing / Audio-Only Avatar Overlay -->
         <div id="call-waiting-overlay" class="absolute inset-0 z-10 flex flex-col items-center justify-center p-6 text-center bg-[#1c1c1e]">
           <div class="relative flex items-center justify-center mb-6">
             <span id="ring-pulse-1" class="absolute w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-[#30d158]/20 animate-ping"></span>
@@ -321,7 +312,6 @@
           <p id="call-waiting-subtext" class="text-base sm:text-lg text-neutral-400 mt-2 max-w-md">
             Please wait while they answer your call.
           </p>
-          <!-- Re-dial trigger shown only in tel: Phone Dialer mode -->
           <a
             id="tel-redial-link"
             href="tel:"
@@ -331,23 +321,19 @@
           </a>
         </div>
 
-        <!-- Remote Video Grid (Displays 1 or more remote peers) -->
         <div id="remote-video-grid" class="w-full h-full grid grid-cols-1 gap-2 bg-black p-1"></div>
 
-        <!-- Smaller Mirrored Self-Preview Corner -->
         <div id="local-preview-wrapper" class="hidden absolute bottom-3 right-3 z-20 w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44 rounded-2xl overflow-hidden border-2 border-[#30d158] bg-black shadow-2xl">
           <video id="localVideo" autoplay playsinline muted class="w-full h-full object-cover -scale-x-100"></video>
           <span class="absolute bottom-1 left-2 text-[11px] font-bold bg-black/70 text-white px-2 py-0.5 rounded-md">You</span>
         </div>
 
-        <!-- Audio-Only Notice Pill (when camera is unavailable) -->
         <div id="audio-only-pill" class="hidden absolute bottom-3 left-3 z-20 bg-neutral-900/90 border border-neutral-700 text-neutral-200 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl shadow-lg">
           🎙️ Voice-Only Mode
         </div>
       </div>
     </main>
 
-    <!-- Bottom Anchored HUGE BRIGHT RED END CALL BUTTON -->
     <footer class="w-full px-4 pb-6 pt-2 flex justify-center">
       <button
         id="end-call-btn"
@@ -363,9 +349,7 @@
     </footer>
   </div>
 
-  <!-- =====================================================================
-       VIEW 4: INCOMING INVITE LINK LANDING VIEW (?room=...)
-       ===================================================================== -->
+  <!-- VIEW 4: INCOMING INVITE LINK LANDING VIEW (?room=...) -->
   <div id="view-invite" class="hidden min-h-screen flex items-center justify-center p-5 bg-[#121212]">
     <div class="w-full max-w-lg bg-[#1c1c1e] border-2 border-[#30d158] rounded-3xl p-8 sm:p-10 text-center shadow-2xl">
       <div class="w-24 h-24 mx-auto mb-6 rounded-full bg-[#1b5e35] border-4 border-[#30d158] flex items-center justify-center shadow-lg">
@@ -397,56 +381,38 @@
     </div>
   </div>
 
-  <!-- =====================================================================
-       APPLICATION LOGIC (State, 5-Click Guard, Ringback Audio, WebRTC)
-       ===================================================================== -->
   <script>
-    /* ---------------------------------------------------------------------
-       CONSTANTS & CONFIGURATION
-       --------------------------------------------------------------------- */
     const STORAGE_KEY = 'zerophone_elder_data_v1';
     const SIGNALING_SERVER = 'https://webrtc-signaling-do2l.onrender.com';
     const RTC_CONFIG = {
       iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
     };
 
-    /* ---------------------------------------------------------------------
-       GLOBAL STATE
-       --------------------------------------------------------------------- */
     let appData = {
       elderName: 'Mom',
       contacts: []
     };
 
-    // 5-Click Caregiver Guard State
     let settingsClickTimestamps = [];
     let settingsPruneTimer = null;
-
-    // Inline Delete Confirmation State (avoids window.confirm)
     let pendingDeleteId = null;
     let pendingDeleteTimer = null;
 
-    // Signaling & WebRTC Call State
     let socket = null;
     let localStream = null;
     let peerConnections = {};
-    let activeCall = null; // { name, phone, mode, room, isInvite }
+    let activeCall = null;
     let callTimerInterval = null;
     let callSecondsElapsed = 0;
     let snapshotModeActive = false;
     let networkMonitorInterval = null;
 
-    // Web Audio API Synthesized US Ringback Tone State
     let ringAudioCtx = null;
     let ringCycleTimeout = null;
     let isRinging = false;
 
-    // URL Parameter Invite State
     let inviteParams = { room: null, from: null };
 
-    /* ---------------------------------------------------------------------
-       DATA PERSISTENCE (localStorage with First-Visit Seeding)
-       --------------------------------------------------------------------- */
     function deriveRoomFromContact(phone, name, customRoom) {
       if (customRoom && customRoom.trim()) {
         return customRoom.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '');
@@ -463,7 +429,6 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw === null) {
-          // Pre-seed on very first visit with 2 clear example contacts
           appData = {
             elderName: 'Mom',
             contacts: [
@@ -494,7 +459,6 @@
             elderName: typeof parsed.elderName === 'string' ? parsed.elderName : '',
             contacts: Array.isArray(parsed.contacts) ? parsed.contacts : []
           };
-          // Ensure every contact has a valid room field
           appData.contacts.forEach(c => {
             if (!c.room) {
               c.room = deriveRoomFromContact(c.phone, c.name, c.customRoom);
@@ -515,9 +479,6 @@
       }
     }
 
-    /* ---------------------------------------------------------------------
-       TOAST HELPER (Non-intrusive replacement for alert())
-       --------------------------------------------------------------------- */
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
@@ -542,9 +503,68 @@
       }, 3200);
     }
 
-    /* ---------------------------------------------------------------------
-       CLOCK & DATE UPDATER (Top Bar)
-       --------------------------------------------------------------------- */
+    // ==========================================
+    // WEB PUSH CALL NOTIFICATIONS
+    // ==========================================
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const raw = atob(base64);
+      return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
+    }
+
+    async function syncPushSubscriptionSilently() {
+      const savedPhone = localStorage.getItem('zerophone_my_phone');
+      if (!savedPhone || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+      if (Notification.permission !== 'granted') return;
+
+      try {
+        const reg = await navigator.serviceWorker.register('/sw.js');
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          await fetch(`${SIGNALING_SERVER}/api/push/subscribe`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phoneDigits: savedPhone, subscription: sub })
+          });
+        }
+      } catch (e) {}
+    }
+
+    async function enableCallNotifications() {
+      const myPhone = document.getElementById('my-phone-input').value.replace(/\D/g, '');
+      if (!myPhone) return showToast('Enter this device’s phone number first.', 'warning');
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        return showToast('On iPhone, tap Share → Add to Home Screen first.', 'warning');
+      }
+
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted') return showToast('Notification permission denied.', 'error');
+
+        const reg = await navigator.serviceWorker.register('/sw.js');
+        const { publicKey } = await fetch(`${SIGNALING_SERVER}/api/push/public-key`).then((r) => r.json());
+        if (!publicKey) return showToast('Server VAPID keys not configured yet.', 'error');
+
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey)
+        });
+
+        await fetch(`${SIGNALING_SERVER}/api/push/subscribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phoneDigits: myPhone, subscription: sub })
+        });
+
+        localStorage.setItem('zerophone_my_phone', myPhone);
+        showToast('🔔 Incoming call notifications enabled!');
+      } catch (err) {
+        console.warn('Push subscription error:', err);
+        showToast('Could not enable notifications. Check HTTPS & permissions.', 'error');
+      }
+    }
+
     function updateClock() {
       const now = new Date();
       const timeStr = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -555,9 +575,6 @@
       if (dateEl) dateEl.textContent = dateStr;
     }
 
-    /* ---------------------------------------------------------------------
-       VIEW NAVIGATION
-       --------------------------------------------------------------------- */
     function showView(viewId) {
       ['view-homescreen', 'view-settings', 'view-call', 'view-invite'].forEach(id => {
         const el = document.getElementById(id);
@@ -572,9 +589,6 @@
       showView('view-homescreen');
     }
 
-    /* ---------------------------------------------------------------------
-       5-CLICK CAREGIVER SETTINGS GUARD (5 clicks within 5000ms)
-       --------------------------------------------------------------------- */
     function updateSettingsDots(activeCount) {
       const dotsContainer = document.getElementById('settings-click-dots');
       if (!dotsContainer) return;
@@ -605,14 +619,12 @@
 
     function handleSettingsClick() {
       const now = Date.now();
-      // Keep only clicks within the rolling 5-second window
       settingsClickTimestamps = settingsClickTimestamps.filter(ts => now - ts <= 5000);
       settingsClickTimestamps.push(now);
 
       updateSettingsDots(settingsClickTimestamps.length);
 
       if (settingsClickTimestamps.length >= 5) {
-        // Unlocked! Reset click tracker and open Caregiver Settings
         settingsClickTimestamps = [];
         if (settingsPruneTimer) clearTimeout(settingsPruneTimer);
         updateSettingsDots(0);
@@ -620,7 +632,6 @@
         return;
       }
 
-      // Schedule dot fade-out as clicks age past 5 seconds
       if (settingsPruneTimer) clearTimeout(settingsPruneTimer);
       const oldest = settingsClickTimestamps[0];
       const delay = Math.max(50, 5000 - (now - oldest) + 40);
@@ -629,14 +640,12 @@
 
     function openSettingsView() {
       document.getElementById('elder-name-input').value = appData.elderName || '';
+      document.getElementById('my-phone-input').value = localStorage.getItem('zerophone_my_phone') || '';
       resetContactForm();
       renderAddressBank();
       showView('view-settings');
     }
 
-    /* ---------------------------------------------------------------------
-       HOMESCREEN RENDERER (Adaptive Large Tiles)
-       --------------------------------------------------------------------- */
     function escapeHtml(str) {
       return String(str)
         .replace(/&/g, '&amp;')
@@ -667,7 +676,6 @@
         return;
       }
 
-      // Dynamically adapt grid columns & tile height based on tile count
       let gridClass = '';
       let tilePaddingClass = '';
       let titleSizeClass = '';
@@ -729,9 +737,6 @@
       });
     }
 
-    /* ---------------------------------------------------------------------
-       CAREGIVER SETTINGS: PROFILE & ADDRESS BANK CRUD
-       --------------------------------------------------------------------- */
     let profileBadgeTimer = null;
     function saveElderProfile() {
       const input = document.getElementById('elder-name-input');
@@ -861,7 +866,6 @@
 
     function handleDeleteContact(id) {
       if (pendingDeleteId === id) {
-        // Confirmed on second tap
         const contact = appData.contacts.find(c => c.id === id);
         appData.contacts = appData.contacts.filter(c => c.id !== id);
         pendingDeleteId = null;
@@ -875,7 +879,6 @@
         renderHomescreen();
         showToast(`Deleted ${contact ? contact.name : 'contact'}`, 'warning');
       } else {
-        // First tap: arm inline confirmation for 4 seconds
         pendingDeleteId = id;
         renderAddressBank();
         if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer);
@@ -895,7 +898,6 @@
       const fromParam = appData.elderName ? `&from=${encodeURIComponent(appData.elderName)}` : '';
       const inviteUrl = `${baseUrl}?room=${encodeURIComponent(room)}${fromParam}`;
 
-      // Use document.execCommand('copy') for universal compatibility including iframes
       const tempInput = document.createElement('textarea');
       tempInput.value = inviteUrl;
       tempInput.setAttribute('readonly', '');
@@ -1013,10 +1015,6 @@
       });
     }
 
-    /* ---------------------------------------------------------------------
-       SYNTHESIZED OUTGOING US RINGBACK TONE (Web Audio API: 440Hz + 480Hz)
-       Standard US Cadence: 2 seconds ON, 4 seconds OFF
-       --------------------------------------------------------------------- */
     function startRingbackTone() {
       stopRingbackTone();
       isRinging = true;
@@ -1042,7 +1040,6 @@
           osc1.frequency.setValueAtTime(440, now);
           osc2.frequency.setValueAtTime(480, now);
 
-          // Gentle volume with smooth fade-in / fade-out to avoid audio pops
           gainNode.gain.setValueAtTime(0.0001, now);
           gainNode.gain.exponentialRampToValueAtTime(0.06, now + 0.05);
           gainNode.gain.setValueAtTime(0.06, now + 1.95);
@@ -1057,7 +1054,6 @@
           osc1.stop(now + 2.02);
           osc2.stop(now + 2.02);
 
-          // Schedule next burst after 2s ON + 4s OFF = 6000ms
           ringCycleTimeout = setTimeout(playOneRingBurst, 6000);
         };
 
@@ -1081,9 +1077,6 @@
       }
     }
 
-    /* ---------------------------------------------------------------------
-       CALL TIMER UTILITIES
-       --------------------------------------------------------------------- */
     function formatDuration(totalSeconds) {
       const mins = Math.floor(totalSeconds / 60);
       const secs = totalSeconds % 60;
@@ -1109,9 +1102,6 @@
       document.getElementById('call-timer').textContent = '00:00';
     }
 
-    /* ---------------------------------------------------------------------
-       SOCKET.IO SIGNALING INITIALIZATION
-       --------------------------------------------------------------------- */
     function updateServerConnectionUI(isConnected) {
       const dot = document.getElementById('server-status-dot');
       const label = document.getElementById('server-status-label');
@@ -1143,7 +1133,6 @@
 
       socket.on('connect', () => {
         updateServerConnectionUI(true);
-        // If user is currently waiting in a WebRTC call when server finishes waking up, rejoin room automatically
         if (activeCall && activeCall.mode === 'webrtc' && activeCall.room) {
           socket.emit('join-room', activeCall.room);
         }
@@ -1157,7 +1146,6 @@
         updateServerConnectionUI(false);
       });
 
-      // ZeroPhone WebRTC Signaling Events
       socket.on('user-joined', async ({ socketId }) => {
         if (!activeCall || activeCall.mode !== 'webrtc') return;
         stopRingbackTone();
@@ -1227,7 +1215,6 @@
 
         const remainingPeers = Object.keys(peerConnections).length;
         if (remainingPeers === 0 && activeCall && activeCall.mode === 'webrtc') {
-          // Remote party left — show calm waiting/ended message until elder presses End Call
           document.getElementById('call-waiting-overlay').classList.remove('hidden');
           document.getElementById('ring-pulse-1').classList.add('hidden');
           document.getElementById('call-banner-title').textContent = `${activeCall.name} disconnected`;
@@ -1239,9 +1226,6 @@
       });
     }
 
-    /* ---------------------------------------------------------------------
-       WEBRTC ENGINE + AUTOMATIC LOW-BANDWIDTH SNAPSHOT FALLBACK
-       --------------------------------------------------------------------- */
     async function applyVideoProfile(pc, profile) {
       if (!pc) return;
       const videoSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
@@ -1341,7 +1325,6 @@
       const pc = new RTCPeerConnection(RTC_CONFIG);
       peerConnections[targetSocketId] = pc;
 
-      // Negotiated data channel for ZeroPhone low-bandwidth snapshot signaling
       const dc = pc.createDataChannel('bandwidth-control', { negotiated: true, id: 1 });
       pc.controlChannel = dc;
 
@@ -1387,7 +1370,6 @@
           videoEl.srcObject = event.streams[0];
           videoEl.play().catch(() => {});
 
-          // Hide waiting overlay once remote video track is present
           const hasVideoTrack = event.streams[0].getVideoTracks().length > 0;
           if (hasVideoTrack) {
             document.getElementById('call-waiting-overlay').classList.add('hidden');
@@ -1408,9 +1390,6 @@
       return pc;
     }
 
-    /* ---------------------------------------------------------------------
-       CALL LIFECYCLE: START CALL & END CALL
-       --------------------------------------------------------------------- */
     function updateCallStatusConnected() {
       if (!activeCall) return;
       document.getElementById('call-banner-title').textContent = `Connected with ${activeCall.name}`;
@@ -1451,7 +1430,6 @@
         isInvite
       };
 
-      // Reset Call Screen UI
       snapshotModeActive = false;
       document.getElementById('snapshot-mode-badge').classList.add('hidden');
       document.getElementById('remote-video-grid').innerHTML = '';
@@ -1469,7 +1447,6 @@
       showView('view-call');
       startCallTimer();
 
-      // BRANCH 1: Native Device Phone Dialer (tel:)
       if (mode === 'tel') {
         const cleanTel = (contact.phone || '').replace(/[^\d+*#]/g, '');
         const telHref = `tel:${cleanTel}`;
@@ -1480,14 +1457,12 @@
         redialLink.href = telHref;
         redialLink.classList.remove('hidden');
 
-        // Trigger native dialer
         try {
           window.location.href = telHref;
         } catch (e) {}
         return;
       }
 
-      // BRANCH 2: ZeroPhone WebRTC Video/Voice Call (Free Wi-Fi)
       document.getElementById('call-banner-subtitle').textContent = 'ZeroPhone Wi-Fi Video Call';
       document.getElementById('call-waiting-text').textContent = isInvite
         ? `Joining ${contact.name}...`
@@ -1496,15 +1471,26 @@
         ? 'Connecting your video and audio...'
         : 'Please wait while they answer your call.';
 
-      // Play gentle synthesized US ringback tone while waiting (for outgoing calls)
       if (!isInvite) {
         startRingbackTone();
+
+        // Send lock-screen push notification to recipient's device
+        if (contact.phone) {
+          fetch(`${SIGNALING_SERVER}/api/push/ring`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              targetPhone: contact.phone,
+              room,
+              from: appData.elderName || 'Family',
+              baseUrl: `${window.location.origin}${window.location.pathname}`
+            })
+          }).catch(() => {});
+        }
       }
 
-      // Request Camera + Mic with graceful voice-only fallback
       localStream = await acquireLocalMedia();
 
-      // Guard in case user already pressed End Call while permissions prompt was open
       if (!activeCall) {
         if (localStream) {
           localStream.getTracks().forEach(t => t.stop());
@@ -1528,7 +1514,6 @@
         document.getElementById('audio-only-pill').classList.remove('hidden');
       }
 
-      // Join ZeroPhone Signaling Room
       if (socket) {
         if (!socket.connected) socket.connect();
         socket.emit('join-room', room);
@@ -1538,10 +1523,7 @@
     }
 
     function endActiveCall() {
-      // 1. Stop synthesized ringback tone immediately
       stopRingbackTone();
-
-      // 2. Stop live duration timer & network monitor
       stopCallTimer();
       stopNetworkMonitor();
       snapshotModeActive = false;
@@ -1549,7 +1531,6 @@
       const wasInvite = activeCall && activeCall.isInvite;
       activeCall = null;
 
-      // 3. Stop all local camera/microphone hardware tracks
       if (localStream) {
         localStream.getTracks().forEach(track => {
           try {
@@ -1561,7 +1542,6 @@
       const localVid = document.getElementById('localVideo');
       if (localVid) localVid.srcObject = null;
 
-      // 4. Close all active WebRTC peer connections
       Object.keys(peerConnections).forEach(id => {
         try {
           peerConnections[id].close();
@@ -1570,7 +1550,6 @@
       peerConnections = {};
       document.getElementById('remote-video-grid').innerHTML = '';
 
-      // 5. Cleanly release signaling room membership by cycling socket connection
       if (socket) {
         try {
           socket.disconnect();
@@ -1580,9 +1559,7 @@
         } catch (e) {}
       }
 
-      // 6. Immediately return user to the Homescreen (or invite landing if opened via invite)
       if (wasInvite && inviteParams.room) {
-        // Clear URL query cleanly so user can use homescreen or close tab
         try {
           window.history.replaceState({}, document.title, window.location.pathname);
         } catch (e) {}
@@ -1591,9 +1568,6 @@
       returnToHomescreen();
     }
 
-    /* ---------------------------------------------------------------------
-       INCOMING INVITE LINK HANDLING (?room=...)
-       --------------------------------------------------------------------- */
     function checkIncomingInviteUrl() {
       const params = new URLSearchParams(window.location.search);
       const room = params.get('room');
@@ -1639,17 +1613,14 @@
       returnToHomescreen();
     }
 
-    /* ---------------------------------------------------------------------
-       APP BOOTSTRAP
-       --------------------------------------------------------------------- */
     window.addEventListener('DOMContentLoaded', () => {
       loadAppData();
       updateClock();
       setInterval(updateClock, 1000);
       initSocket();
       renderHomescreen();
+      syncPushSubscriptionSilently();
 
-      // If opened with ?room=... show single giant "Answer / Join Call" screen
       if (!checkIncomingInviteUrl()) {
         showView('view-homescreen');
       }
