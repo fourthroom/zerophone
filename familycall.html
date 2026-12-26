@@ -282,9 +282,10 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 15px;
+      gap: 12px;
       margin-top: 15px;
       flex-wrap: wrap;
+      position: relative;
     }
 
     .btn-media-toggle {
@@ -299,8 +300,9 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background 0.2s, border 0.2s;
+      transition: background 0.2s, border 0.2s, transform 0.1s;
     }
+    .btn-media-toggle:active { transform: scale(0.92); }
     .btn-media-toggle.muted {
       background: #ff3b30;
       border-color: #d70015;
@@ -309,6 +311,10 @@
       background: #ff9500;
       border-color: #cc7700;
       color: #000;
+    }
+    .btn-media-toggle.active-blue {
+      background: #0a84ff;
+      border-color: #409cff;
     }
 
     .btn-red-end {
@@ -323,6 +329,140 @@
       box-shadow: 0 4px 12px rgba(255, 59, 48, 0.4);
     }
     .btn-red-end:hover { background: #d70015; }
+
+    /* FLOATING CAMERA CONTROLS POPUP MENU */
+    .camera-popup-menu {
+      display: none;
+      position: fixed;
+      bottom: 88px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(350px, 92vw);
+      background: rgba(28, 28, 30, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid #444;
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.85);
+      z-index: 9500;
+      text-align: left;
+    }
+
+    .camera-popup-menu.open {
+      display: block;
+    }
+
+    .camera-popup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #333;
+    }
+
+    .camera-popup-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #30d158;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .camera-popup-close {
+      background: #2c2c2e;
+      color: #ccc;
+      border: 1px solid #444;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .camera-popup-close:hover { background: #3a3a3c; color: #fff; }
+
+    .cam-section {
+      margin-bottom: 12px;
+    }
+    .cam-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .cam-section-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #bbb;
+      margin-bottom: 6px;
+    }
+
+    .cam-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: #0a84ff;
+      background: rgba(10, 132, 255, 0.15);
+      padding: 2px 7px;
+      border-radius: 10px;
+    }
+
+    .cam-preset-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .cam-pill-btn {
+      flex: 1;
+      min-width: 58px;
+      background: #2c2c2e;
+      color: #fff;
+      border: 1px solid #48484a;
+      border-radius: 8px;
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .cam-pill-btn:hover { background: #3a3a3c; }
+    .cam-pill-btn.active {
+      background: #0a84ff;
+      border-color: #409cff;
+      color: #fff;
+    }
+    .cam-pill-btn.torch-on {
+      background: #ffd60a;
+      border-color: #ffd60a;
+      color: #000;
+    }
+
+    .cam-zoom-slider {
+      width: 100%;
+      accent-color: #30d158;
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .cam-select {
+      width: 100%;
+      background: #2c2c2e;
+      color: #fff;
+      border: 1px solid #48484a;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      margin-top: 4px;
+    }
 
     #status {
       font-weight: bold;
@@ -372,6 +512,9 @@
 
     #localVideo {
       transform: scaleX(-1);
+    }
+    #localVideo.unmirrored {
+      transform: scaleX(1);
     }
 
     @media (max-width: 520px) {
@@ -475,6 +618,47 @@
     </div>
   </div>
 
+  <!-- FLOATING CAMERA CONTROLS POPUP -->
+  <div id="cameraControlsPopup" class="camera-popup-menu" role="dialog" aria-label="Camera Controls">
+    <div class="camera-popup-header">
+      <h4 class="camera-popup-title">🎛️ Camera Controls</h4>
+      <button class="camera-popup-close" onclick="closeCameraMenu()" title="Close Menu">✕</button>
+    </div>
+
+    <!-- ZOOM & WIDE ANGLE -->
+    <div class="cam-section">
+      <div class="cam-section-label">
+        <span>Zoom / Field of View</span>
+        <span id="zoomValueLabel" class="cam-badge">1.0x</span>
+      </div>
+      <div class="cam-preset-row">
+        <button id="presetWideBtn" class="cam-pill-btn" onclick="activateWideAngle()" style="display:none;">0.5x Wide</button>
+        <button id="preset1xBtn" class="cam-pill-btn active" onclick="setZoomLevel(1)">1x</button>
+        <button id="preset2xBtn" class="cam-pill-btn" onclick="setZoomLevel(2)">2x</button>
+        <button id="preset3xBtn" class="cam-pill-btn" onclick="setZoomLevel(3)">3x</button>
+      </div>
+      <input type="range" id="zoomSlider" class="cam-zoom-slider" min="1" max="4" step="0.1" value="1" oninput="handleZoomSlider(this.value)">
+    </div>
+
+    <!-- CAMERA / LENS SELECTOR -->
+    <div id="cameraLensSection" class="cam-section" style="display:none;">
+      <div class="cam-section-label">
+        <span>Camera / Lens</span>
+        <button class="cam-pill-btn" style="flex:0; padding:4px 10px; font-size:11px;" onclick="flipCamera()">🔄 Flip</button>
+      </div>
+      <select id="cameraSelect" class="cam-select" onchange="switchCameraDevice(this.value)"></select>
+    </div>
+
+    <!-- EXTRAS: TORCH, MIRROR, RESET -->
+    <div class="cam-section">
+      <div class="cam-preset-row" style="margin-bottom:0;">
+        <button id="torchBtn" class="cam-pill-btn" onclick="toggleTorch()" style="display:none;">🔦 Light</button>
+        <button id="mirrorBtn" class="cam-pill-btn active" onclick="toggleMirror()">🪞 Mirror</button>
+        <button class="cam-pill-btn" onclick="resetCameraControls()">↺ Reset</button>
+      </div>
+    </div>
+  </div>
+
   <div id="mainHeader" class="top-header">
     <div class="brand-container">
       <h1 class="app-brand-title">
@@ -563,6 +747,7 @@
     <div id="inCallControls" class="incall-controls-bar" style="display:none;">
       <button id="toggleMicBtn" class="btn-media-toggle" onclick="toggleAudio()" title="Mute/Unmute Mic">🎙️</button>
       <button id="toggleCamBtn" class="btn-media-toggle" onclick="toggleVideo()" title="Turn Camera On/Off">📹</button>
+      <button id="toggleCamMenuBtn" class="btn-media-toggle" onclick="toggleCameraMenu()" title="Camera Zoom, Wide Angle & Lens Controls">🎛️</button>
       <button id="toggleSnapshotBtn" class="btn-media-toggle" onclick="toggleSnapshotMode()" title="Toggle Low-Bandwidth Snapshot Mode (1 FPS)">🐢</button>
       <button id="hangUpBtn" class="btn-red-end" onclick="hangUpCall()">🔴 End Call</button>
     </div>
@@ -584,6 +769,25 @@
     let isVideoMuted = false;
     let snapshotModeActive = false;
     let networkMonitorInterval = null;
+
+    // CAMERA CONTROLS & DUAL-ENGINE ZOOM STATE
+    let rawVideoTrack = null;        // Direct hardware camera track
+    let activeVideoTrack = null;     // Currently sent track (raw or digital-zoom canvas)
+    let availableVideoDevices = [];
+    let ultraWideDeviceId = null;
+    let currentFacingMode = 'user';
+    let hardwareZoomCaps = null;     // { min, max, step } if supported
+    let currentZoom = 1.0;
+    let isTorchOn = false;
+    let isMirrored = true;
+
+    // Digital Canvas Zoom Fallback State
+    let digitalZoomActive = false;
+    let digitalSourceVideo = null;
+    let digitalCanvas = null;
+    let digitalCtx = null;
+    let digitalDrawTimer = null;
+    let digitalCanvasTrack = null;
 
     const roomIdInput = document.getElementById('roomId');
     const callerNameInput = document.getElementById('callerName');
@@ -685,6 +889,15 @@
       }
     });
 
+    // Close camera popup when clicking outside of it
+    document.addEventListener('click', (e) => {
+      const popup = document.getElementById('cameraControlsPopup');
+      const btn = document.getElementById('toggleCamMenuBtn');
+      if (popup.classList.contains('open') && !popup.contains(e.target) && !btn.contains(e.target)) {
+        closeCameraMenu();
+      }
+    });
+
     document.getElementById('megaEnterBtn').addEventListener('click', () => {
       document.getElementById('responderAccessBox').style.display = 'none';
       document.getElementById('mainHeader').style.display = 'flex';
@@ -702,7 +915,409 @@
       statusDiv.style.color = "#ff9500";
     });
 
-    // LOW BANDWIDTH "SNAPSHOT" MODE CONTROLS (1 FPS / 40 kbps / Half-Res)
+    // =========================================================
+    // CAMERA POPUP MENU, LENS SWITCHING & DUAL-ENGINE ZOOM
+    // =========================================================
+
+    function toggleCameraMenu() {
+      const popup = document.getElementById('cameraControlsPopup');
+      const btn = document.getElementById('toggleCamMenuBtn');
+      const willOpen = !popup.classList.contains('open');
+      if (willOpen) {
+        refreshCameraCapabilities();
+        popup.classList.add('open');
+        btn.classList.add('active-blue');
+      } else {
+        closeCameraMenu();
+      }
+    }
+
+    function closeCameraMenu() {
+      document.getElementById('cameraControlsPopup').classList.remove('open');
+      document.getElementById('toggleCamMenuBtn').classList.remove('active-blue');
+    }
+
+    async function refreshCameraCapabilities() {
+      if (!rawVideoTrack) return;
+
+      // 1. Inspect hardware capabilities (zoom, torch)
+      hardwareZoomCaps = null;
+      let supportsTorch = false;
+      try {
+        if (typeof rawVideoTrack.getCapabilities === 'function') {
+          const caps = rawVideoTrack.getCapabilities();
+          if (caps.zoom && typeof caps.zoom.min === 'number' && typeof caps.zoom.max === 'number' && caps.zoom.max > caps.zoom.min) {
+            hardwareZoomCaps = {
+              min: caps.zoom.min,
+              max: caps.zoom.max,
+              step: caps.zoom.step || 0.1
+            };
+          }
+          if (caps.torch) {
+            supportsTorch = true;
+          }
+        }
+      } catch (e) {
+        console.warn("Could not read camera capabilities:", e);
+      }
+
+      // 2. Enumerate video input lenses/cameras
+      ultraWideDeviceId = null;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        availableVideoDevices = devices.filter(d => d.kind === 'videoinput');
+        const selectEl = document.getElementById('cameraSelect');
+        const lensSection = document.getElementById('cameraLensSection');
+        const currentDeviceId = rawVideoTrack.getSettings ? rawVideoTrack.getSettings().deviceId : null;
+
+        if (availableVideoDevices.length > 1) {
+          selectEl.innerHTML = '';
+          availableVideoDevices.forEach((dev, idx) => {
+            const label = dev.label || `Camera ${idx + 1}`;
+            const opt = document.createElement('option');
+            opt.value = dev.deviceId;
+            opt.textContent = label;
+            if (currentDeviceId && dev.deviceId === currentDeviceId) {
+              opt.selected = true;
+            }
+            selectEl.appendChild(opt);
+
+            if (!ultraWideDeviceId && /ultra|wide|0\.5/i.test(label) && !/front|user/i.test(label)) {
+              ultraWideDeviceId = dev.deviceId;
+            }
+          });
+          lensSection.style.display = 'block';
+        } else {
+          lensSection.style.display = 'none';
+        }
+      } catch (e) {
+        console.warn("Could not enumerate cameras:", e);
+      }
+
+      // 3. Configure Zoom Slider & Wide Angle button
+      const slider = document.getElementById('zoomSlider');
+      const wideBtn = document.getElementById('presetWideBtn');
+
+      if (hardwareZoomCaps) {
+        slider.min = hardwareZoomCaps.min;
+        slider.max = Math.min(hardwareZoomCaps.max, 6);
+        slider.step = hardwareZoomCaps.step;
+        const settings = rawVideoTrack.getSettings ? rawVideoTrack.getSettings() : {};
+        currentZoom = typeof settings.zoom === 'number' ? settings.zoom : Math.max(1, hardwareZoomCaps.min);
+        slider.value = currentZoom;
+      } else {
+        // Digital canvas zoom fallback range (1.0x to 4.0x)
+        slider.min = 1;
+        slider.max = 4;
+        slider.step = 0.1;
+        slider.value = currentZoom;
+      }
+
+      // Show 0.5x Wide button if hardware supports < 1.0x OR an ultra-wide lens was detected
+      const hasHardwareWide = hardwareZoomCaps && hardwareZoomCaps.min < 0.95;
+      if (hasHardwareWide || ultraWideDeviceId) {
+        wideBtn.style.display = 'inline-block';
+        wideBtn.textContent = hasHardwareWide ? `${hardwareZoomCaps.min.toFixed(1)}x Wide` : '0.5x Wide';
+      } else {
+        wideBtn.style.display = 'none';
+      }
+
+      // 4. Show/hide Torch button
+      const torchBtn = document.getElementById('torchBtn');
+      torchBtn.style.display = supportsTorch ? 'inline-block' : 'none';
+      torchBtn.classList.toggle('torch-on', isTorchOn);
+
+      updateZoomUI();
+    }
+
+    function updateZoomUI() {
+      const label = document.getElementById('zoomValueLabel');
+      const modeTag = hardwareZoomCaps ? 'Optical/HW' : (currentZoom > 1.01 ? 'Digital' : '1x Native');
+      label.textContent = `${Number(currentZoom).toFixed(1)}x · ${modeTag}`;
+
+      const slider = document.getElementById('zoomSlider');
+      if (slider) slider.value = currentZoom;
+
+      const currentDeviceId = rawVideoTrack && rawVideoTrack.getSettings ? rawVideoTrack.getSettings().deviceId : null;
+      const isUltraWideLensActive = ultraWideDeviceId && currentDeviceId === ultraWideDeviceId;
+
+      document.getElementById('presetWideBtn').classList.toggle('active', currentZoom < 0.95 || Boolean(isUltraWideLensActive));
+      document.getElementById('preset1xBtn').classList.toggle('active', Math.abs(currentZoom - 1) < 0.15 && !isUltraWideLensActive);
+      document.getElementById('preset2xBtn').classList.toggle('active', Math.abs(currentZoom - 2) < 0.15);
+      document.getElementById('preset3xBtn').classList.toggle('active', Math.abs(currentZoom - 3) < 0.15);
+    }
+
+    async function handleZoomSlider(val) {
+      await setZoomLevel(parseFloat(val));
+    }
+
+    async function setZoomLevel(level) {
+      if (!rawVideoTrack) return;
+
+      if (hardwareZoomCaps) {
+        // Native Hardware Zoom
+        const clamped = Math.max(hardwareZoomCaps.min, Math.min(hardwareZoomCaps.max, level));
+        try {
+          await rawVideoTrack.applyConstraints({ advanced: [{ zoom: clamped }] });
+          currentZoom = clamped;
+          updateZoomUI();
+        } catch (err) {
+          console.warn("Hardware zoom constraint failed, falling back to digital zoom:", err);
+          hardwareZoomCaps = null;
+          await applyDigitalZoom(Math.max(1, level));
+        }
+      } else {
+        // Digital Canvas Zoom Fallback
+        await applyDigitalZoom(Math.max(1, Math.min(4, level)));
+      }
+    }
+
+    async function activateWideAngle() {
+      if (hardwareZoomCaps && hardwareZoomCaps.min < 0.95) {
+        await setZoomLevel(hardwareZoomCaps.min);
+      } else if (ultraWideDeviceId) {
+        await switchCameraDevice(ultraWideDeviceId);
+      }
+    }
+
+    // DIGITAL CANVAS ZOOM FALLBACK (SENDS CROPPED STREAM TO REMOTE PEERS)
+    async function applyDigitalZoom(zoomLevel) {
+      currentZoom = zoomLevel;
+
+      if (zoomLevel <= 1.02) {
+        await stopDigitalZoomAndRestoreRaw();
+        currentZoom = 1.0;
+        updateZoomUI();
+        return;
+      }
+
+      if (!digitalZoomActive) {
+        await startDigitalZoomPipeline();
+      }
+      updateZoomUI();
+    }
+
+    async function startDigitalZoomPipeline() {
+      if (!rawVideoTrack || digitalZoomActive) return;
+
+      digitalSourceVideo = document.createElement('video');
+      digitalSourceVideo.muted = true;
+      digitalSourceVideo.playsInline = true;
+      digitalSourceVideo.srcObject = new MediaStream([rawVideoTrack]);
+
+      try {
+        await digitalSourceVideo.play();
+      } catch (e) {
+        console.warn("Digital zoom helper video play notice:", e);
+      }
+
+      const settings = rawVideoTrack.getSettings ? rawVideoTrack.getSettings() : {};
+      const width = digitalSourceVideo.videoWidth || settings.width || 640;
+      const height = digitalSourceVideo.videoHeight || settings.height || 480;
+
+      digitalCanvas = document.createElement('canvas');
+      digitalCanvas.width = width;
+      digitalCanvas.height = height;
+      digitalCtx = digitalCanvas.getContext('2d');
+
+      digitalZoomActive = true;
+
+      const drawFrame = () => {
+        if (!digitalZoomActive || !digitalSourceVideo || !digitalCtx) return;
+        const vw = digitalSourceVideo.videoWidth || digitalCanvas.width;
+        const vh = digitalSourceVideo.videoHeight || digitalCanvas.height;
+        if (vw > 0 && vh > 0) {
+          if (digitalCanvas.width !== vw || digitalCanvas.height !== vh) {
+            digitalCanvas.width = vw;
+            digitalCanvas.height = vh;
+          }
+          const cropW = vw / currentZoom;
+          const cropH = vh / currentZoom;
+          const sx = (vw - cropW) / 2;
+          const sy = (vh - cropH) / 2;
+          digitalCtx.drawImage(digitalSourceVideo, sx, sy, cropW, cropH, 0, 0, vw, vh);
+        }
+      };
+
+      drawFrame();
+      digitalDrawTimer = setInterval(drawFrame, 40); // ~25 fps, light on CPU
+
+      const canvasStream = digitalCanvas.captureStream(25);
+      digitalCanvasTrack = canvasStream.getVideoTracks()[0];
+      digitalCanvasTrack.enabled = !isVideoMuted;
+
+      await replaceActiveVideoTrack(digitalCanvasTrack);
+    }
+
+    async function stopDigitalZoomAndRestoreRaw() {
+      if (!digitalZoomActive) return;
+      digitalZoomActive = false;
+
+      if (digitalDrawTimer) {
+        clearInterval(digitalDrawTimer);
+        digitalDrawTimer = null;
+      }
+      if (digitalCanvasTrack) {
+        digitalCanvasTrack.stop();
+        digitalCanvasTrack = null;
+      }
+      if (digitalSourceVideo) {
+        digitalSourceVideo.pause();
+        digitalSourceVideo.srcObject = null;
+        digitalSourceVideo = null;
+      }
+      digitalCanvas = null;
+      digitalCtx = null;
+
+      if (rawVideoTrack && rawVideoTrack.readyState === 'live') {
+        rawVideoTrack.enabled = !isVideoMuted;
+        await replaceActiveVideoTrack(rawVideoTrack);
+      }
+    }
+
+    // SEAMLESSLY SWAP VIDEO TRACK ACROSS ALL ACTIVE WEBRTC CONNECTIONS
+    async function replaceActiveVideoTrack(newTrack) {
+      if (!newTrack) return;
+      activeVideoTrack = newTrack;
+
+      // Update localStream so late-joining peers get the new track
+      if (localStream) {
+        localStream.getVideoTracks().forEach(t => localStream.removeTrack(t));
+        localStream.addTrack(newTrack);
+      }
+
+      // Update local preview
+      const localVid = document.getElementById('localVideo');
+      if (localVid) {
+        localVid.srcObject = localStream;
+      }
+
+      // Replace track on every active RTCPeerConnection without dropping the call
+      for (const id in peerConnections) {
+        const pc = peerConnections[id];
+        const sender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+        if (sender) {
+          try {
+            await sender.replaceTrack(newTrack);
+            if (snapshotModeActive) {
+              await applyVideoProfile(pc, 'snapshot');
+            }
+          } catch (err) {
+            console.warn("replaceTrack error for peer", id, err);
+          }
+        }
+      }
+    }
+
+    async function switchCameraDevice(deviceId) {
+      if (!deviceId) return;
+      await swapCameraWithConstraints({ video: { deviceId: { exact: deviceId } }, audio: false });
+    }
+
+    async function flipCamera() {
+      const nextFacing = currentFacingMode === 'user' ? 'environment' : 'user';
+      const switched = await swapCameraWithConstraints({ video: { facingMode: { exact: nextFacing } }, audio: false });
+      if (!switched && availableVideoDevices.length > 1) {
+        // Fallback: cycle through enumerated cameras
+        const currentId = rawVideoTrack && rawVideoTrack.getSettings ? rawVideoTrack.getSettings().deviceId : null;
+        const idx = availableVideoDevices.findIndex(d => d.deviceId === currentId);
+        const nextDev = availableVideoDevices[(idx + 1) % availableVideoDevices.length];
+        if (nextDev) {
+          await switchCameraDevice(nextDev.deviceId);
+        }
+      }
+    }
+
+    async function swapCameraWithConstraints(constraints) {
+      // Stop digital zoom & release old camera first (required on mobile browsers)
+      await stopDigitalZoomAndRestoreRaw();
+      isTorchOn = false;
+      currentZoom = 1.0;
+
+      if (rawVideoTrack) {
+        rawVideoTrack.stop();
+      }
+
+      try {
+        const newVideoStream = await navigator.mediaDevices.getUserMedia(constraints);
+        const newTrack = newVideoStream.getVideoTracks()[0];
+        if (!newTrack) return false;
+
+        rawVideoTrack = newTrack;
+        rawVideoTrack.enabled = !isVideoMuted;
+
+        // Auto-adjust mirror based on front vs rear camera
+        const settings = rawVideoTrack.getSettings ? rawVideoTrack.getSettings() : {};
+        if (settings.facingMode === 'environment') {
+          currentFacingMode = 'environment';
+          setMirrorState(false);
+        } else if (settings.facingMode === 'user') {
+          currentFacingMode = 'user';
+          setMirrorState(true);
+        } else {
+          // Infer from label if facingMode isn't reported
+          const label = (rawVideoTrack.label || '').toLowerCase();
+          if (label.includes('back') || label.includes('rear') || label.includes('environment')) {
+            currentFacingMode = 'environment';
+            setMirrorState(false);
+          } else {
+            currentFacingMode = 'user';
+            setMirrorState(true);
+          }
+        }
+
+        await replaceActiveVideoTrack(rawVideoTrack);
+        await refreshCameraCapabilities();
+        return true;
+      } catch (err) {
+        console.warn("Camera switch failed:", err);
+        return false;
+      }
+    }
+
+    async function toggleTorch() {
+      if (!rawVideoTrack) return;
+      isTorchOn = !isTorchOn;
+      try {
+        await rawVideoTrack.applyConstraints({ advanced: [{ torch: isTorchOn }] });
+        document.getElementById('torchBtn').classList.toggle('torch-on', isTorchOn);
+      } catch (err) {
+        console.warn("Torch toggle failed:", err);
+        isTorchOn = false;
+        document.getElementById('torchBtn').classList.remove('torch-on');
+      }
+    }
+
+    function setMirrorState(mirrored) {
+      isMirrored = mirrored;
+      const localVid = document.getElementById('localVideo');
+      if (localVid) {
+        localVid.classList.toggle('unmirrored', !isMirrored);
+      }
+      const btn = document.getElementById('mirrorBtn');
+      if (btn) {
+        btn.classList.toggle('active', isMirrored);
+      }
+    }
+
+    function toggleMirror() {
+      setMirrorState(!isMirrored);
+    }
+
+    async function resetCameraControls() {
+      if (isTorchOn && rawVideoTrack) {
+        isTorchOn = false;
+        try {
+          await rawVideoTrack.applyConstraints({ advanced: [{ torch: false }] });
+        } catch (e) {}
+        document.getElementById('torchBtn').classList.remove('torch-on');
+      }
+      await setZoomLevel(1.0);
+    }
+
+    // =========================================================
+    // LOW BANDWIDTH "SNAPSHOT" MODE CONTROLS (1 FPS / 40 kbps)
+    // =========================================================
     async function applyVideoProfile(pc, profile) {
       if (!pc) return;
       const senders = pc.getSenders();
@@ -826,6 +1441,13 @@
         return alert("Unable to access camera or microphone. Please check browser permissions and ensure no other application is using your camera.");
       }
 
+      rawVideoTrack = localStream.getVideoTracks()[0] || null;
+      activeVideoTrack = rawVideoTrack;
+      currentZoom = 1.0;
+      isTorchOn = false;
+      currentFacingMode = 'user';
+      setMirrorState(true);
+
       const localVid = document.getElementById('localVideo');
       localVid.srcObject = localStream;
 
@@ -839,6 +1461,7 @@
       document.getElementById('inCallControls').style.display = 'flex';
       document.getElementById('webphoneMainSection').style.display = 'none';
 
+      await refreshCameraCapabilities();
       updateGridLayout();
       socket.emit('join-room', roomId);
       statusDiv.innerText = `Joined room: ${roomId}. Waiting for peers...`;
@@ -867,26 +1490,34 @@
 
     function toggleVideo() {
       if (localStream) {
-        const videoTrack = localStream.getVideoTracks()[0];
-        if (videoTrack) {
-          isVideoMuted = !isVideoMuted;
-          videoTrack.enabled = !isVideoMuted;
-          const camBtn = document.getElementById('toggleCamBtn');
-          if (isVideoMuted) {
-            camBtn.innerHTML = "📹🚫";
-            camBtn.classList.add('muted');
-          } else {
-            camBtn.innerHTML = "📹";
-            camBtn.classList.remove('muted');
-          }
+        isVideoMuted = !isVideoMuted;
+        if (activeVideoTrack) activeVideoTrack.enabled = !isVideoMuted;
+        if (rawVideoTrack) rawVideoTrack.enabled = !isVideoMuted;
+
+        const camBtn = document.getElementById('toggleCamBtn');
+        if (isVideoMuted) {
+          camBtn.innerHTML = "📹🚫";
+          camBtn.classList.add('muted');
+        } else {
+          camBtn.innerHTML = "📹";
+          camBtn.classList.remove('muted');
         }
       }
     }
 
-    function hangUpCall() {
+    async function hangUpCall() {
+      closeCameraMenu();
       stopNetworkMonitor();
+      await stopDigitalZoomAndRestoreRaw();
+
       snapshotModeActive = false;
       document.getElementById('toggleSnapshotBtn').classList.remove('warning');
+
+      if (rawVideoTrack) {
+        rawVideoTrack.stop();
+        rawVideoTrack = null;
+      }
+      activeVideoTrack = null;
 
       if (localStream) {
         localStream.getTracks().forEach(track => track.stop());
@@ -916,6 +1547,9 @@
 
       isAudioMuted = false;
       isVideoMuted = false;
+      isTorchOn = false;
+      currentZoom = 1.0;
+      hardwareZoomCaps = null;
       document.getElementById('toggleMicBtn').innerHTML = "🎙️";
       document.getElementById('toggleMicBtn').classList.remove('muted');
       document.getElementById('toggleCamBtn').innerHTML = "📹";
