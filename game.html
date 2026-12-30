@@ -3,143 +3,502 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  
   <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests;">
-  <title>ZeroPhone Family — Encrypted Browser Video Calling, WebText & Local Resources</title>
-  <meta name="description" content="ZeroPhone Family is a completely free, privacy-first web utility featuring end-to-end AES-256-GCM encrypted video calling, voice calls, free WebText, local Wi-Fi maps, and live radio.">
+
+  <title>ZeroPhone Family — Video Calling & Picture This!</title>
+  <meta name="description" content="ZeroPhone Family — private browser video calling with the Picture This! multiplayer art auction board game.">
+  <meta name="author" content="FourthRoom">
+  <link rel="canonical" href="https://fourthroom.org/family.html">
+
   <link rel="icon" type="image/svg+xml" href="family-icon.svg">
   <link rel="shortcut icon" type="image/svg+xml" href="family-icon.svg">
+  <link rel="apple-touch-icon" href="family-icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ZeroPhone Family">
+  <meta name="theme-color" content="#121212">
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: #121212; color: #fff; margin: 0; padding: 0; overflow-x: hidden; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #121212;
+      color: #fff;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
 
     /* Top Centered Header */
-    .top-header { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #1c1c1e; border-bottom: 2px solid #333; padding: 12px 15px 0 15px; gap: 12px; }
-    .brand-container { display: flex; align-items: center; gap: 10px; }
-    .app-header-logo { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
-    .app-brand-title { font-size: 26px; font-weight: 900; letter-spacing: -0.5px; color: #fff; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .top-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #1c1c1e;
+      border-bottom: 2px solid #333;
+      padding: 12px 15px 0 15px;
+      gap: 12px;
+    }
 
-    .tab-bar { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
-    .tab-btn { padding: 8px 16px; font-size: 13px; font-weight: bold; border: none; border-top-left-radius: 8px; border-top-right-radius: 8px; cursor: pointer; color: #fff; opacity: 0.6; transition: opacity 0.2s, background 0.2s; }
+    .brand-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .app-header-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      object-fit: cover;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+
+    .app-brand-title {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      color: #fff;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-bar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 8px 20px;
+      font-size: 13px;
+      font-weight: bold;
+      border: none;
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+      cursor: pointer;
+      color: #fff;
+      opacity: 0.6;
+      transition: opacity 0.2s, background 0.2s;
+    }
+
     .tab-btn.active { opacity: 1.0; }
 
     .tab-level1-phone { background: #1b4d2e; border-top: 3px solid #30d158; }
     .tab-level1-phone.active { background: #30d158; color: #000; }
-    .tab-level1-text { background: #267340; border-top: 3px solid #63e685; }
-    .tab-level1-text.active { background: #63e685; color: #000; }
-    .tab-level2 { background: #0a3663; border-top: 3px solid #0a84ff; }
-    .tab-level2.active { background: #0a84ff; color: #fff; }
-    .tab-maps { background: #5c3800; border-top: 3px solid #ff9500; }
-    .tab-maps.active { background: #ff9500; color: #000; }
-    .tab-radio { background: #4a0072; border-top: 3px solid #e040fb; }
-    .tab-radio.active { background: #e040fb; color: #000; }
-    .tab-art { background: #4a3600; border-top: 3px solid #ffd60a; }
-    .tab-art.active { background: #ffd60a; color: #000; }
+
     .tab-game { background: #5a0000; border-top: 3px solid #ff3b30; }
     .tab-game.active { background: #ff3b30; color: #fff; font-weight: 900; }
 
-    .sub-tagline { font-size: 11px; display: block; font-weight: normal; margin-top: 2px; }
-    .container { padding: 10px 15px; max-width: 100%; margin: 0 auto; text-align: center; }
+    .sub-tagline {
+      font-size: 11px;
+      display: block;
+      font-weight: normal;
+      margin-top: 2px;
+    }
+
+    .container {
+      padding: 10px 15px;
+      max-width: 100%;
+      margin: 0 auto;
+      text-align: center;
+    }
+
     .tab-content { display: none; }
     .tab-content.active { display: block; }
 
-    /* CORE WEBPHONE COMPONENTS */
-    .webphone-simplified-card { background: #1c1c1e; border: 1px solid #333; border-radius: 16px; max-width: 580px; margin: 15px auto; padding: 24px 20px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
-    .step-row-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #151516; border: 1px solid #2a2a2d; border-radius: 10px; padding: 12px 14px; }
-    .step-title-green { color: #30d158; font-weight: bold; font-size: 14px; white-space: nowrap; text-align: left; }
-    .webphone-input-field { flex: 1; padding: 8px 12px; font-size: 14px; border-radius: 6px; background: #2c2c2e; color: #fff; border: 1px solid #444; text-align: left; }
-    .btn-round-red { width: 56px; height: 56px; border-radius: 50%; background: #ff3b30; color: #fff; font-size: 10px; font-weight: 900; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(255, 59, 48, 0.35); flex-shrink: 0; text-decoration: none; }
-    .btn-round-blue { width: 56px; height: 56px; border-radius: 50%; background: #0a84ff; color: #fff; font-size: 10px; font-weight: 900; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(10, 132, 255, 0.35); flex-shrink: 0; text-decoration: none; }
-    .btn-square-start-red { width: 65px; height: 60px; background: #ff3b30; color: #fff; font-size: 10px; font-weight: 900; border-radius: 10px; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 4px 12px rgba(255, 59, 48, 0.4); flex-shrink: 0; }
-    
-    .vintage-toggle-panel { display: flex; flex-direction: column; align-items: center; background: #1c1c1e; border: 1px solid #444; border-radius: 10px; padding: 6px 8px; gap: 4px; box-shadow: inset 0 0 6px rgba(0,0,0,0.8); flex-shrink: 0; }
-    .toggle-label-group { display: flex; align-items: center; gap: 4px; font-size: 9px; font-weight: bold; color: #aaa; }
-    .indicator-light { width: 7px; height: 7px; border-radius: 50%; background: #333; border: 1px solid #555; }
-    .indicator-light.active-red { background: #ff3b30; box-shadow: 0 0 6px #ff3b30, 0 0 10px #ff3b30; }
-    .switch-container { position: relative; width: 22px; height: 44px; }
-    .switch-container input { opacity: 0; width: 0; height: 0; }
-    .slider-track { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #2c2c2e; border: 2px solid #555; border-radius: 12px; transition: .2s; }
-    .slider-track:before { position: absolute; content: ""; height: 16px; width: 14px; left: 2px; top: 2px; background-color: #aaa; border-radius: 6px; transition: .2s; }
-    input:checked + .slider-track:before { transform: translateY(20px); background-color: #ff3b30; }
+    /* WEBPHONE CARD */
+    .webphone-simplified-card {
+      background: #1c1c1e;
+      border: 1px solid #333;
+      border-radius: 16px;
+      max-width: 580px;
+      margin: 15px auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
 
-    .incall-controls-bar { display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 15px; flex-wrap: wrap; }
-    .btn-media-toggle { background: #2c2c2e; color: #fff; border: 1px solid #555; border-radius: 50%; width: 52px; height: 52px; font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .step-row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #151516;
+      border: 1px solid #2a2a2d;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .step-title-green {
+      color: #30d158;
+      font-weight: bold;
+      font-size: 14px;
+      white-space: nowrap;
+      text-align: left;
+    }
+
+    .webphone-input-field {
+      flex: 1;
+      padding: 8px 12px;
+      font-size: 14px;
+      border-radius: 6px;
+      background: #2c2c2e;
+      color: #fff;
+      border: 1px solid #444;
+      text-align: left;
+    }
+
+    .btn-round-red {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #ff3b30;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(255, 59, 48, 0.35);
+      transition: transform 0.1s, background 0.2s;
+      line-height: 1.1;
+      flex-shrink: 0;
+      text-decoration: none;
+    }
+    .btn-round-red:hover { background: #d70015; }
+    .btn-round-red:active { transform: scale(0.92); }
+
+    .btn-round-blue {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #0a84ff;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(10, 132, 255, 0.35);
+      transition: transform 0.1s, background 0.2s;
+      line-height: 1.1;
+      flex-shrink: 0;
+      text-decoration: none;
+    }
+    .btn-round-blue:hover { background: #0066cc; }
+    .btn-round-blue:active { transform: scale(0.92); }
+
+    .btn-square-start-red {
+      width: 65px;
+      height: 60px;
+      background: #ff3b30;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow: 0 4px 12px rgba(255, 59, 48, 0.4);
+      transition: transform 0.1s, background 0.2s;
+      flex-shrink: 0;
+      line-height: 1.1;
+    }
+    .btn-square-start-red:hover { background: #d70015; }
+    .btn-square-start-red:active { transform: scale(0.92); }
+
+    /* VINTAGE TOGGLE SWITCH CONTROL */
+    .vintage-toggle-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #1c1c1e;
+      border: 1px solid #444;
+      border-radius: 10px;
+      padding: 6px 8px;
+      gap: 4px;
+      box-shadow: inset 0 0 6px rgba(0,0,0,0.8);
+      flex-shrink: 0;
+    }
+
+    .toggle-label-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 9px;
+      font-weight: bold;
+      color: #aaa;
+    }
+
+    .indicator-light {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #333;
+      border: 1px solid #555;
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+
+    .indicator-light.active-red {
+      background: #ff3b30;
+      box-shadow: 0 0 6px #ff3b30, 0 0 10px #ff3b30;
+    }
+
+    .switch-container {
+      position: relative;
+      width: 22px;
+      height: 44px;
+    }
+
+    .switch-container input { opacity: 0; width: 0; height: 0; }
+
+    .slider-track {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #2c2c2e;
+      border: 2px solid #555;
+      border-radius: 12px;
+      transition: .2s;
+    }
+
+    .slider-track:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 14px;
+      left: 2px;
+      top: 2px;
+      background-color: #aaa;
+      border-radius: 6px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.6);
+      transition: .2s;
+    }
+
+    input:checked + .slider-track:before {
+      transform: translateY(20px);
+      background-color: #ff3b30;
+    }
+
+    /* IN-CALL CONTROLS BAR */
+    .incall-controls-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+      margin-top: 15px;
+      flex-wrap: wrap;
+    }
+
+    .btn-media-toggle {
+      background: #2c2c2e;
+      color: #fff;
+      border: 1px solid #555;
+      border-radius: 50%;
+      width: 52px;
+      height: 52px;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s, border 0.2s;
+    }
     .btn-media-toggle.muted { background: #ff3b30; border-color: #d70015; }
-    .btn-red-end { background: #ff3b30; color: white; cursor: pointer; font-weight: bold; font-size: 16px; padding: 12px 24px; border-radius: 10px; border: none; }
+    .btn-media-toggle.warning { background: #ff9500; border-color: #cc7700; color: #000; }
+
+    .btn-red-end {
+      background: #ff3b30;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 16px;
+      padding: 12px 24px;
+      border-radius: 10px;
+      border: none;
+      box-shadow: 0 4px 12px rgba(255, 59, 48, 0.4);
+    }
+    .btn-red-end:hover { background: #d70015; }
+
     #status { font-weight: bold; color: #30d158; margin-bottom: 4px; }
 
-    /* DYNAMIC VIDEO GRID */
-    .video-grid { display: grid; grid-template-columns: minmax(0, 480px); gap: 12px; justify-content: center; align-content: center; margin: 10px auto; width: 100%; max-width: 900px; }
+    /* ALL-SCREEN SQUARE (1:1) DYNAMIC VIDEO GRID */
+    .video-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 480px);
+      gap: 12px;
+      justify-content: center;
+      align-content: center;
+      margin: 10px auto;
+      width: 100%;
+      max-width: 900px;
+    }
+
     .video-grid.peers-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .video-grid.peers-3, .video-grid.peers-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, auto); }
-    .video-card { width: 100%; display: flex; flex-direction: column; align-items: center; position: relative; }
+    .video-grid.peers-3,
+    .video-grid.peers-4 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, auto);
+    }
+
+    .video-card {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
     #videoStreamView .player-badge { display: none; }
-    video { width: 100%; aspect-ratio: 1 / 1; background: #000; border-radius: 14px; border: 2px solid #333; object-fit: cover; display: block; }
+
+    video {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #000;
+      border-radius: 14px;
+      border: 2px solid #333;
+      object-fit: cover;
+      display: block;
+    }
+
     #localVideo { transform: scaleX(-1); }
 
-    .modal-return-overlay, .location-modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 99999; justify-content: center; align-items: center; }
-    .modal-return-content, .location-modal-content { background: #1c1c1e; border: 2px solid #30d158; border-radius: 16px; padding: 30px 20px; max-width: 420px; width: 85%; text-align: center; }
-    .location-modal-content { border-color: #ff9500; }
-    .btn-return-app { background: #30d158; color: #000; border: none; padding: 14px 28px; border-radius: 10px; font-size: 16px; font-weight: 900; cursor: pointer; }
-    #responderAccessBox { display: none; background: #1c1c1e; border: 2px solid #30d158; border-radius: 20px; padding: 40px 20px; max-width: 450px; margin: 40px auto; text-align: center; }
-    .btn-mega-enter { background: #30d158; color: #000; font-size: 24px; font-weight: 900; padding: 20px 32px; border-radius: 14px; border: none; cursor: pointer; width: 100%; }
+    @media (max-width: 520px) {
+      .video-grid { gap: 8px; margin-top: 6px; }
+      video { border-radius: 8px; }
+      .video-card h3 { font-size: 11px !important; margin: 0 0 3px 0 !important; }
+    }
 
-    /* WEB TEXT & MAPS & RADIO & ART */
-    .web-chat-box { background: #1c1c1e; border: 1px solid #63e685; border-radius: 12px; padding: 15px; max-width: 620px; margin: 0 auto; }
-    #web-chat-thread { height: 260px; border: 1px solid #333; border-radius: 8px; padding: 10px; overflow-y: auto; background: #121212; text-align: left; margin-bottom: 12px; }
-    .maps-box { background: #1c1c1e; border: 1px solid #ff9500; border-radius: 12px; padding: 15px; max-width: 900px; margin: 0 auto; }
-    .maps-filter-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 15px; }
-    .maps-filter-btn { background: #2c2c2e; color: #fff; border: 1px solid #555; padding: 8px 12px; font-size: 13px; font-weight: bold; border-radius: 8px; cursor: pointer; }
-    .map-frame-container { width: 100%; height: 500px; border-radius: 10px; overflow: hidden; border: 1px solid #444; }
-    iframe { width: 100%; height: 100%; border: none; }
-    .radio-box { background: #1c1c1e; border: 1px solid #e040fb; border-radius: 12px; padding: 20px; max-width: 950px; margin: 0 auto; }
-    .radio-genre-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px; }
-    .genre-btn { background: #2c2c2e; color: #fff; border: 1px solid #555; padding: 10px 14px; font-size: 13px; font-weight: bold; border-radius: 8px; cursor: pointer; }
-    .radio-layout { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
-    .station-bank-container { flex: 1; min-width: 280px; background: #121212; border: 1px solid #333; border-radius: 12px; padding: 12px; text-align: left; }
-    .station-bank-header { font-size: 13px; font-weight: bold; color: #e040fb; margin: 0 0 10px 0; text-transform: uppercase; }
-    .station-bank-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; }
-    .station-bank-item { background: #2c2c2e; border: 1px solid #444; border-radius: 8px; padding: 10px; cursor: pointer; text-align: left; }
-    .radio-console { flex: 1.5; min-width: 320px; background: #121212; border: 1px solid #333; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 15px; }
-    .now-playing-title { font-size: 20px; font-weight: bold; color: #e040fb; margin: 0; }
-    .now-playing-sub { font-size: 13px; color: #aaa; margin-top: -6px; }
-    audio { width: 100%; max-width: 480px; border-radius: 8px; }
-    .tuner-box { margin-top: 10px; padding-top: 15px; border-top: 1px solid #333; width: 100%; max-width: 480px; text-align: left; }
-    .under-construction-box { background: #1c1c1e; border: 2px dashed #ff3b30; border-radius: 16px; padding: 50px 20px; max-width: 500px; margin: 30px auto; }
-    
-    /* ART GALLERY */
-    .art-box { background: #1c1c1e; border: 1px solid #ffd60a; border-radius: 12px; padding: 20px; max-width: 1000px; margin: 0 auto; }
-    .museum-institution-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #333; }
-    .museum-inst-btn { background: #18181a; color: #ffd60a; border: 1px solid #ffd60a; padding: 8px 14px; font-size: 12px; font-weight: 900; border-radius: 20px; cursor: pointer; transition: all 0.2s; }
-    .museum-inst-btn.active { background: #ffd60a; color: #000; }
-    .art-genre-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px; }
-    .art-genre-btn { background: #2c2c2e; color: #fff; border: 1px solid #555; padding: 8px 12px; font-size: 12px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
-    .art-genre-btn.active { background: #ffd60a; color: #000; border-color: #ffd60a; font-weight: 900; }
-    .art-layout { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
-    .art-bank-container { flex: 1; min-width: 280px; background: #121212; border: 1px solid #333; border-radius: 12px; padding: 12px; text-align: left; }
-    .art-bank-header { font-size: 13px; font-weight: bold; color: #ffd60a; margin: 0 0 10px 0; text-transform: uppercase; }
-    .art-bank-list { display: flex; flex-direction: column; gap: 8px; max-height: 480px; overflow-y: auto; }
-    .art-bank-item { background: #2c2c2e; border: 1px solid #444; border-radius: 8px; padding: 10px; cursor: pointer; text-align: left; }
-    .art-bank-item.active { border-color: #ffd60a; background: #332b00; }
-    .art-display-console { flex: 2; min-width: 320px; background: #121212; border: 1px solid #333; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    .art-image-frame { width: 100%; min-height: 380px; max-height: 520px; background: #000; border-radius: 10px; border: 1px solid #444; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .art-image-frame img { max-width: 100%; max-height: 500px; object-fit: contain; border-radius: 8px; }
-    .art-caption-card { width: 100%; background: #1c1c1e; border: 1px solid #444; border-radius: 10px; padding: 14px 16px; text-align: left; font-size: 13px; line-height: 1.5; }
-    .art-caption-title { font-size: 18px; font-weight: 900; color: #ffd60a; margin: 0 0 4px 0; }
-    .art-caption-artist { font-size: 14px; font-weight: bold; color: #fff; margin: 0 0 6px 0; }
-    .art-caption-meta { color: #aaa; font-size: 12px; margin: 0; }
-    .art-museum-badge { display: inline-block; margin-top: 8px; background: #2a2400; color: #ffd60a; border: 1px solid #ffd60a; border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: bold; }
-    .art-actions-bar { display: flex; gap: 10px; width: 100%; justify-content: center; }
-    .btn-art-action { background: #2c2c2e; color: #ffd60a; border: 1px solid #ffd60a; border-radius: 8px; padding: 8px 16px; font-size: 13px; font-weight: bold; cursor: pointer; transition: all 0.2s; }
-    .art-fullscreen-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.96); z-index: 100000; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
-    .art-fullscreen-close-btn { position: absolute; top: 20px; right: 25px; background: #ff3b30; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 16px; font-weight: 900; cursor: pointer; }
-    .art-fullscreen-img { max-width: 92%; max-height: 82vh; object-fit: contain; border-radius: 8px; }
+    /* FLOATING RETURN TO ZEROPHONE POPUP */
+    .modal-return-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.85);
+      z-index: 99999;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-return-content {
+      background: #1c1c1e;
+      border: 2px solid #30d158;
+      border-radius: 16px;
+      padding: 30px 20px;
+      max-width: 360px;
+      width: 85%;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.9);
+    }
+
+    .btn-return-app {
+      background: #30d158;
+      color: #000;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(48, 209, 88, 0.4);
+    }
+
+    /* RESPONDER SINGLE INVITE BUTTON */
+    #responderAccessBox {
+      display: none;
+      background: #1c1c1e;
+      border: 2px solid #30d158;
+      border-radius: 20px;
+      padding: 40px 20px;
+      max-width: 450px;
+      margin: 40px auto;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    }
+
+    .btn-mega-enter {
+      background: #30d158;
+      color: #000;
+      font-size: 24px;
+      font-weight: 900;
+      padding: 20px 32px;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 6px 20px rgba(48, 209, 88, 0.4);
+    }
+
+    /* GAME ARTWORK FULLSCREEN MODAL (USED FOR ZOOM & AUCTION PREVIEW) */
+    .art-fullscreen-modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.96);
+      z-index: 100000;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .art-fullscreen-close-btn {
+      position: absolute;
+      top: 20px; right: 25px;
+      background: #ff3b30; color: #fff;
+      border: none; padding: 10px 18px;
+      border-radius: 8px; font-size: 16px;
+      font-weight: 900; cursor: pointer;
+    }
+    .art-fullscreen-img { max-width: 92%; max-height: 80vh; object-fit: contain; border-radius: 8px; }
     .art-fullscreen-caption { margin-top: 14px; text-align: center; color: #fff; max-width: 80%; }
     .art-fullscreen-caption h3 { margin: 0 0 4px 0; color: #ffd60a; font-size: 18px; }
     .art-fullscreen-caption p { margin: 0; color: #aaa; font-size: 13px; }
-    .privacy-notice-badge { margin-top: 25px; font-size: 12px; color: #888; background: #18181a; border: 1px solid #2a2a2d; border-radius: 20px; padding: 8px 16px; display: inline-block; max-width: 90%; line-height: 1.4; }
+    .art-fs-auction-banner {
+      display: none;
+      margin-bottom: 12px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(255, 214, 10, 0.16);
+      border: 2px solid #ffd60a;
+      color: #ffd60a;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      text-align: center;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.7);
+    }
+
+    .privacy-notice-badge {
+      margin-top: 25px;
+      font-size: 12px;
+      color: #888;
+      background: #18181a;
+      border: 1px solid #2a2a2d;
+      border-radius: 20px;
+      padding: 8px 16px;
+      display: inline-block;
+      max-width: 90%;
+      line-height: 1.4;
+    }
 
     /* ------------------------------------------- */
     /* GAME UI STYLES ("PICTURE THIS!")            */
@@ -150,7 +509,6 @@
     .game-video-row { display: flex; gap: 12px; justify-content: center; width: 100%; margin-bottom: 20px; flex-wrap: wrap; }
     .game-video-row .video-card { width: 130px; position: relative; }
 
-    /* Player Icon Badges — always visible inside player boxes */
     .player-badge {
       position: absolute;
       bottom: 6px;
@@ -169,18 +527,11 @@
       pointer-events: none;
       box-shadow: 0 2px 12px rgba(0,0,0,0.9);
     }
-    .player-badge img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-      border-radius: 4px;
-    }
+    .player-badge img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 4px; }
 
     .board-container { position: relative; width: 100%; max-width: 600px; aspect-ratio: 1/1; margin: 0 auto; }
-    .board-bg { width: 100%; height: 100%; border-radius: 50%; object-fit: contain; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+    .board-bg { width: 100%; height: 100%; border-radius: 16px; object-fit: contain; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
 
-    /* Board Tokens sliding around the 30-space track */
     .board-token {
       position: absolute;
       width: 28px;
@@ -197,15 +548,8 @@
       z-index: 25;
       transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
     }
-    .board-token img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-      border-radius: 4px;
-    }
+    .board-token img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 4px; }
 
-    /* Glowing Corner Video Boxes on the Game Board */
     .corner-video {
       position: absolute;
       width: 22%;
@@ -221,35 +565,20 @@
     .corner-video .video-card { width: 100%; height: 100%; position: relative; }
     .corner-video video { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 8px; border: none; object-fit: cover; }
     .corner-video .player-badge {
-      width: 34%;
-      min-width: 28px;
-      max-width: 46px;
-      height: 52%;
-      min-height: 42px;
-      max-height: 68px;
-      bottom: 4px;
-      right: 4px;
+      width: 34%; min-width: 28px; max-width: 46px;
+      height: 52%; min-height: 42px; max-height: 68px;
+      bottom: 4px; right: 4px;
     }
     .corner-placeholder-card {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      padding: 6px;
-      border-radius: 8px;
+      width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      padding: 6px; border-radius: 8px;
       background: radial-gradient(circle at center, #1b1d24, #080a0f);
       position: relative;
     }
     .corner-placeholder-name {
-      font-size: 11px;
-      font-weight: 800;
-      color: #ddd;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      font-size: 11px; font-weight: 800; color: #ddd;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
 
     .corner-video.top-left { top: -5%; left: -5%; }
@@ -259,7 +588,6 @@
 
     .game-pieces-grid { display: flex; gap: 18px; justify-content: center; margin: 20px 0; flex-wrap: wrap; }
 
-    /* Selection Boxes using Individual Icon Images */
     .game-piece-btn {
       position: relative;
       width: 104px;
@@ -276,75 +604,104 @@
       transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
       box-shadow: 0 4px 14px rgba(0,0,0,0.65);
     }
-    .game-piece-btn img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-      border-radius: 8px;
-      pointer-events: none;
-    }
+    .game-piece-btn img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 8px; pointer-events: none; }
     .game-piece-btn:hover { transform: scale(1.07); }
     .game-piece-btn.selected {
       box-shadow: 0 0 26px rgba(255, 255, 255, 0.95) !important;
       border-color: #fff !important;
       transform: scale(1.08);
     }
-    #piece-red {
-      border-color: #ff3b30;
-      box-shadow: 0 0 16px rgba(255, 59, 48, 0.5), inset 0 0 18px rgba(255, 59, 48, 0.25);
-    }
-    #piece-green {
-      border-color: #30d158;
-      box-shadow: 0 0 16px rgba(48, 209, 88, 0.5), inset 0 0 18px rgba(48, 209, 88, 0.25);
-    }
-    #piece-blue {
-      border-color: #0a84ff;
-      box-shadow: 0 0 16px rgba(10, 132, 255, 0.5), inset 0 0 18px rgba(10, 132, 255, 0.25);
-    }
-    #piece-yellow {
-      border-color: #ffd60a;
-      box-shadow: 0 0 16px rgba(255, 214, 10, 0.5), inset 0 0 18px rgba(255, 214, 10, 0.25);
-    }
+    #piece-red { border-color: #ff3b30; box-shadow: 0 0 16px rgba(255, 59, 48, 0.5), inset 0 0 18px rgba(255, 59, 48, 0.25); }
+    #piece-green { border-color: #30d158; box-shadow: 0 0 16px rgba(48, 209, 88, 0.5), inset 0 0 18px rgba(48, 209, 88, 0.25); }
+    #piece-blue { border-color: #0a84ff; box-shadow: 0 0 16px rgba(10, 132, 255, 0.5), inset 0 0 18px rgba(10, 132, 255, 0.25); }
+    #piece-yellow { border-color: #ffd60a; box-shadow: 0 0 16px rgba(255, 214, 10, 0.5), inset 0 0 18px rgba(255, 214, 10, 0.25); }
 
-    .center-console { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 45%; height: 45%; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.85); z-index: 5; text-align: center; padding: 18px 20px; color: #fff; overflow-y: auto; gap: 4px; }
+    .center-console {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 45%; height: 45%;
+      border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.88);
+      z-index: 5; text-align: center; padding: 18px 20px; color: #fff;
+      overflow-y: auto; gap: 4px;
+    }
     .center-console h2 { margin: 0 0 10px 0; font-size: 16px; color: #ffd60a; }
     .btn-game-action { background: #30d158; color: #000; font-weight: bold; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; margin-top: 5px; }
 
-    .game-bottom-bar { display: flex; gap: 10px; justify-content: center; margin-top: 30px; flex-wrap: wrap; }
-    .game-nav-btn { background: #2c2c2e; color: #fff; border: 1px solid #555; padding: 12px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+    #gamePhaseBoard { padding-top: 42px; width: 100%; }
+
+    .btn-game-reset-top {
+      position: fixed;
+      top: 10px; right: 14px;
+      z-index: 9000;
+      background: rgba(255, 59, 48, 0.92);
+      color: #fff; border: 1px solid #ff6b6b;
+      padding: 8px 14px; border-radius: 8px;
+      font-size: 12px; font-weight: 900; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-game-reset-top:hover { background: #d70015; }
+    .btn-game-reset-top:active { transform: scale(0.95); }
+
+    .game-bottom-bar {
+      display: flex; gap: 8px; justify-content: center; align-items: center;
+      margin-top: 28px; flex-wrap: nowrap; overflow-x: auto; max-width: 100%;
+      padding: 4px 6px; -webkit-overflow-scrolling: touch;
+    }
+    .game-nav-btn {
+      background: #2c2c2e; color: #fff; border: 1px solid #555;
+      padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: bold;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s;
+    }
     .game-nav-btn:active { transform: scale(0.97); }
     .game-nav-btn.dice-btn { background: #0a84ff; border-color: #0066cc; }
     .game-nav-btn.dice-btn:disabled { background: #333; color: #666; cursor: not-allowed; }
-    .game-nav-btn.bid-btn { background: #ffd60a; color: #000; border-color: #d4af37; }
     .game-nav-btn.return-video-btn { background: #1b4d2e; color: #fff; border: 1px solid #30d158; }
     .game-nav-btn.return-video-btn:hover { background: #30d158; color: #000; }
 
-    /* OFFICIAL RULES PANEL STYLING */
+    /* BOTTOM ARTWORK STRIP */
+    .game-bottom-art-strip {
+      width: 100%; max-width: 960px; margin: 10px auto 0 auto;
+      background: #18181b; border: 1px solid #333; border-radius: 12px;
+      padding: 10px 12px; text-align: left;
+    }
+    .game-bottom-art-header {
+      font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.8px;
+      color: #ffd60a; margin: 0 0 8px 0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .game-bottom-art-row {
+      display: flex; gap: 10px; overflow-x: auto; align-items: stretch;
+      padding-bottom: 4px; -webkit-overflow-scrolling: touch;
+    }
+    .bottom-art-card {
+      background: #1c1c1e; border: 1px solid #444; border-radius: 8px;
+      padding: 6px; width: 112px; flex-shrink: 0; text-align: center;
+      cursor: pointer; transition: transform 0.15s, border-color 0.15s;
+    }
+    .bottom-art-card:hover { transform: translateY(-2px); border-color: #ffd60a; }
+    .bottom-art-card img { width: 100%; height: 80px; object-fit: cover; border-radius: 5px; display: block; }
+    .bottom-art-title {
+      font-size: 10px; font-weight: 800; color: #ffd60a; margin-top: 4px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .bottom-art-val { font-size: 10px; font-weight: 900; margin-top: 2px; }
+
+    /* OFFICIAL RULES PANEL */
     .rules-panel {
-      display: none;
-      margin: 20px auto 30px auto;
-      text-align: left;
-      max-width: 720px;
-      background: #1c1c1e;
-      padding: 24px 26px;
-      border-radius: 14px;
-      border: 1px solid #444;
-      box-shadow: 0 8px 28px rgba(0,0,0,0.65);
-      line-height: 1.6;
-      color: #e5e5ea;
+      display: none; margin: 20px auto 30px auto; text-align: left; max-width: 720px;
+      background: #1c1c1e; padding: 24px 26px; border-radius: 14px; border: 1px solid #444;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.65); line-height: 1.6; color: #e5e5ea;
     }
     .rules-header-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      border-bottom: 2px solid #ffd60a;
-      padding-bottom: 12px;
-      margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      border-bottom: 2px solid #ffd60a; padding-bottom: 12px; margin-bottom: 16px;
     }
-    .rules-panel h2 { color: #ffd60a; margin: 0; font-size: 22px; letter-spacing: 0.3px; }
+    .rules-panel h2 { color: #ffd60a; margin: 0; font-size: 22px; }
     .rules-panel h3 { color: #ffd60a; margin: 22px 0 8px 0; font-size: 16px; border-bottom: 1px solid #333; padding-bottom: 4px; }
     .rules-panel h4 { color: #63e685; margin: 14px 0 6px 0; font-size: 14px; }
     .rules-panel p { margin: 6px 0 10px 0; font-size: 14px; }
@@ -357,126 +714,44 @@
     .bid-modal-content { background: #1c1c1e; border: 2px solid #ffd60a; border-radius: 16px; padding: 20px; width: 340px; text-align: center; box-shadow: 0 10px 40px rgba(255, 214, 10, 0.2); }
     .bid-display { font-size: 36px; color: #30d158; margin: 15px 0; font-weight: 900; background: #000; padding: 15px; border-radius: 10px; border: 1px solid #333; letter-spacing: 1px; }
     .bid-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
-    .bid-key { background: #2c2c2e; color: #fff; border: 1px solid #555; padding: 15px; font-size: 22px; font-weight: bold; border-radius: 8px; cursor: pointer; transition: background 0.1s; }
+    .bid-key { background: #2c2c2e; color: #fff; border: 1px solid #555; padding: 15px; font-size: 22px; font-weight: bold; border-radius: 8px; cursor: pointer; }
     .bid-key:active { background: #444; }
     .bid-key.action-clear { background: #ff3b30; color: #fff; border-color: #d70015; }
     .bid-key.action-close { background: #555; font-size: 16px; }
     .bid-submit { background: #ffd60a; color: #000; width: 100%; padding: 18px; font-size: 22px; font-weight: 900; border: none; border-radius: 10px; cursor: pointer; text-transform: uppercase; }
 
-    /* AUCTION CENTER CONSOLE DISPLAY */
-    .auction-card-display { position: relative; width: 160px; height: 220px; margin: 0 auto 10px auto; box-shadow: 0 10px 25px rgba(0,0,0,0.9); transition: transform 0.4s; transform-style: preserve-3d; }
-    .auction-card-display img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; border: 2px solid #d4af37; }
-
-    /* PORTFOLIO & CARDS */
+    /* PORTFOLIO & MONEY LEDGER */
     .portfolio-grid { display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
-    .portfolio-item { width: 110px; height: 155px; position: relative; cursor: pointer; transition: transform 0.2s; box-shadow: 0 4px 12px rgba(0,0,0,0.7); }
-    .portfolio-item:hover { transform: scale(1.08) translateY(-5px); z-index: 10; }
-    .portfolio-item img.main-art { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; border: 1px solid #555; }
-    .portfolio-value-badge { position: absolute; bottom: -15px; right: -15px; width: 50px; height: 75px; box-shadow: 0 2px 8px rgba(0,0,0,0.8); border-radius: 4px; border: 1px solid #222; }
+    .portfolio-card-wrap { background: #1c1c1e; border: 1px solid #444; border-radius: 10px; padding: 10px; width: 160px; text-align: center; }
+    .portfolio-card-wrap img { width: 100%; height: 140px; object-fit: cover; border-radius: 6px; cursor: pointer; }
 
-    /* LIVE DENOMINATION BILL WALLET */
     .money-ledger-panel {
-      max-width: 760px;
-      margin: 20px auto 30px auto;
-      background: #1c1c1e;
-      border: 1px solid #2e4d38;
-      border-radius: 16px;
-      padding: 22px 18px 26px 18px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+      max-width: 760px; margin: 20px auto 30px auto;
+      background: #1c1c1e; border: 1px solid #2e4d38; border-radius: 16px;
+      padding: 22px 18px 26px 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.65);
     }
     .money-subtitle-row {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 10px;
-      margin-top: 6px;
-      margin-bottom: 22px;
-      flex-wrap: wrap;
-      font-size: 13px;
-      color: #aaa;
+      display: flex; justify-content: center; align-items: center; gap: 10px;
+      margin-top: 6px; margin-bottom: 22px; flex-wrap: wrap; font-size: 13px; color: #aaa;
     }
-    .cash-delta-pill {
-      display: none;
-      font-size: 12px;
-      font-weight: 800;
-      padding: 3px 10px;
-      border-radius: 20px;
-    }
+    .cash-delta-pill { display: none; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 20px; }
     .cash-delta-pill.positive { display: inline-block; background: #143d22; color: #30d158; border: 1px solid #30d158; }
     .cash-delta-pill.negative { display: inline-block; background: #471212; color: #ff6b6b; border: 1px solid #ff3b30; }
 
-    .bill-denominations-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 16px;
-      margin-top: 8px;
-    }
+    .bill-denominations-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-top: 8px; }
     .bill-box {
-      position: relative;
-      border-radius: 14px;
-      border: 2px solid #30d158;
-      padding: 18px 14px 16px 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.55);
-      transition: transform 0.2s, opacity 0.2s;
+      position: relative; border-radius: 14px; border: 2px solid #30d158;
+      padding: 18px 14px 16px 14px; display: flex; flex-direction: column;
+      align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.55); transition: transform 0.2s, opacity 0.2s;
     }
-    .bill-box.empty-denom {
-      opacity: 0.45;
-      filter: grayscale(0.45);
-    }
-    .bill-box-header {
-      width: 100%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 0.8px;
-      text-transform: uppercase;
-      opacity: 0.9;
-    }
-    .bill-denom-amount {
-      font-size: 26px;
-      font-weight: 900;
-      color: #fff;
-      letter-spacing: -0.5px;
-      margin: 4px 0;
-    }
-    .bill-count-badge {
-      font-size: 18px;
-      font-weight: 900;
-      padding: 5px 16px;
-      border-radius: 999px;
-      background: rgba(0, 0, 0, 0.55);
-      border: 1px solid currentColor;
-    }
-    .bill-pips-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 4px;
-      min-height: 12px;
-      max-width: 160px;
-    }
-    .bill-pip {
-      width: 16px;
-      height: 8px;
-      border-radius: 2px;
-      border: 1px solid rgba(255,255,255,0.45);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.6);
-    }
-    .bill-subtotal {
-      font-size: 13px;
-      font-weight: 700;
-      color: #d1d1d6;
-      border-top: 1px solid rgba(255,255,255,0.12);
-      padding-top: 8px;
-      width: 100%;
-    }
+    .bill-box.empty-denom { opacity: 0.45; filter: grayscale(0.45); }
+    .bill-box-header { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 900; letter-spacing: 0.8px; text-transform: uppercase; opacity: 0.9; }
+    .bill-denom-amount { font-size: 26px; font-weight: 900; color: #fff; letter-spacing: -0.5px; margin: 4px 0; }
+    .bill-count-badge { font-size: 18px; font-weight: 900; padding: 5px 16px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); border: 1px solid currentColor; }
+    .bill-pips-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; min-height: 12px; max-width: 160px; }
+    .bill-pip { width: 16px; height: 8px; border-radius: 2px; border: 1px solid rgba(255,255,255,0.45); box-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+    .bill-subtotal { font-size: 13px; font-weight: 700; color: #d1d1d6; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 8px; width: 100%; }
 
     .console-art-thumb { width: 88px; height: 88px; object-fit: cover; border-radius: 8px; border: 2px solid #ffd60a; cursor: pointer; margin: 4px auto; display: block; }
     .console-btn-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
@@ -487,14 +762,14 @@
     .secret-values-strip { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 6px; }
     .val-chip { font-size: 11px; font-weight: 900; padding: 2px 6px; border-radius: 4px; background: #1b4d2e; color: #63e685; border: 1px solid #30d158; }
     .val-chip.forgery { background: #5a0000; color: #ff6b6b; border-color: #ff3b30; }
-    .portfolio-card-wrap { background: #1c1c1e; border: 1px solid #444; border-radius: 10px; padding: 10px; width: 160px; text-align: center; }
-    .portfolio-card-wrap img { width: 100%; height: 140px; object-fit: cover; border-radius: 6px; cursor: pointer; }
     #gameToast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #ff3b30; color: #fff; padding: 10px 18px; border-radius: 10px; font-weight: bold; z-index: 200000; display: none; box-shadow: 0 4px 20px rgba(0,0,0,0.6); }
   </style>
 </head>
 <body>
-<div id="gameToast"></div>
-  <!-- POPUPS (Hidden) -->
+
+  <div id="gameToast"></div>
+
+  <!-- GAME BIDDING KEYPAD MODAL -->
   <div id="bidModal" class="bid-modal-overlay">
     <div class="bid-modal-content">
       <h3 style="color: #ffd60a; margin: 0 0 10px 0;">Place Your Bid</h3>
@@ -516,81 +791,152 @@
       <button class="bid-submit" onclick="submitBid()">Submit Bid</button>
     </div>
   </div>
+
+  <!-- GAME ARTWORK ZOOM / AUCTION PREVIEW MODAL -->
   <div id="artFullscreenModal" class="art-fullscreen-modal">
     <button class="art-fullscreen-close-btn" onclick="closeArtFullscreen()">✕ ESC</button>
+    <div id="artFsAuctionBanner" class="art-fs-auction-banner"></div>
     <img id="artFullscreenImg" class="art-fullscreen-img" src="" alt="Fullscreen Artwork">
-    <div class="art-fullscreen-caption"><h3 id="artFsTitle">Title</h3><p id="artFsDetails">Artist • Date • Museum</p></div>
-  </div>
-  <div id="returnModal" class="modal-return-overlay">
-    <div class="modal-return-content"><h3 style="color: #30d158;">📞 Call Cell Initiated</h3><button class="btn-return-app" onclick="closeReturnModal()">Return To ZeroPhone</button></div>
-  </div>
-  <div id="locationModal" class="location-modal-overlay">
-    <div class="location-modal-content"><h3 style="color: #ff9500;">📍 Enable Location Access</h3><button onclick="closeLocationModal()" style="background: #ff9500; font-weight: bold;">Got It</button></div>
+    <div class="art-fullscreen-caption">
+      <h3 id="artFsTitle">Painting Title</h3>
+      <p id="artFsDetails">Artist Name • Date</p>
+    </div>
   </div>
 
+  <!-- CALL CELL RETURN MODAL -->
+  <div id="returnModal" class="modal-return-overlay">
+    <div class="modal-return-content">
+      <h3 style="color: #30d158; margin-top: 0; font-size: 20px;">📞 Call Cell Initiated</h3>
+      <p style="color: #ccc; font-size: 14px; margin-bottom: 20px;">
+        When finished notifying your party, return to start your secure video call.
+      </p>
+      <button class="btn-return-app" onclick="closeReturnModal()">Return To ZeroPhone</button>
+    </div>
+  </div>
+
+  <!-- TOP HEADER (2 TABS ONLY: VIDEO CALL + GAME ON!) -->
   <div id="mainHeader" class="top-header">
-    <div class="brand-container"><h1 class="app-brand-title"><img src="family-icon.svg" alt="Icon" class="app-header-logo" onerror="this.style.display='none'">ZeroPhone Family</h1></div>
+    <div class="brand-container">
+      <h1 class="app-brand-title">
+        <img src="family-icon.svg" alt="Sequoia Tree Icon" class="app-header-logo" onerror="this.style.display='none'">
+        ZeroPhone Family
+      </h1>
+    </div>
+
     <div class="tab-bar">
-      <button class="tab-btn tab-level1-phone active" onclick="switchTab('level1-phone')">Level 1 - WebPhone</button>
-      <button class="tab-btn tab-level1-text" onclick="switchTab('level1-text')">Level 1 - WebText</button>
-      <button class="tab-btn tab-level2" onclick="switchTab('level2')">Level 2 - "CellPhone"</button>
-      <button class="tab-btn tab-maps" onclick="switchTab('maps')">📍 Maps</button>
-      <button class="tab-btn tab-radio" onclick="switchTab('radio')">📻 Radio</button>
-      <button class="tab-btn tab-art" onclick="switchTab('art')">🏛️ Art Gallery</button>
-      <button class="tab-btn tab-game" onclick="switchTab('game')">🎲 Game On!</button>
+      <button class="tab-btn tab-level1-phone active" onclick="switchTab('level1-phone')">
+        📹 Video Call
+        <span class="sub-tagline">Completely Free</span>
+      </button>
+      <button class="tab-btn tab-game" onclick="switchTab('game')">
+        🎲 Game On!
+        <span class="sub-tagline">Picture This!</span>
+      </button>
     </div>
   </div>
 
   <div class="container">
+
+    <!-- INVITE RESPONDER SCREEN -->
     <div id="responderAccessBox">
-      <h2 id="inviteTitleText" style="color:#30d158;">You have been invited!</h2>
-      <button id="megaEnterBtn" class="btn-mega-enter">📹 Enter</button>
+      <h2 id="inviteTitleText" style="font-size:24px; margin-top:0; color:#30d158;">You have been invited to a Video Call!</h2>
+      <p style="color:#aaa; font-size:15px; margin-bottom:25px;">Tap the big green button below to enter directly:</p>
+      <button id="megaEnterBtn" class="btn-mega-enter">📹 Enter Video Call</button>
     </div>
 
-    <!-- PHONE TAB -->
+    <!-- TAB 1: VIDEO CALL -->
     <div id="tab-level1-phone" class="tab-content active">
       <div id="status">Connected to Server</div>
+
       <div id="webphoneMainSection">
         <div class="webphone-simplified-card">
-          <div class="step-row-item"><span class="step-title-green">Step 1:</span><input type="text" id="callerName" class="webphone-input-field" placeholder="Enter Your Name"></div>
-          <div class="step-row-item"><span class="step-title-green">Step 2:</span><input type="text" id="roomId" class="webphone-input-field" placeholder="Enter Room Name"></div>
-          <div class="step-row-item"><span class="step-title-green">Step 3: Invite:</span><a id="callCellBtn" href="tel:" class="btn-round-red" onclick="triggerCellCall(event)">📞</a></div>
-          <div class="step-row-item"><span class="step-title-green">Start:</span><button id="joinVideoBtn" class="btn-square-start-red" onclick="startCall()">📹</button></div>
+          <div class="step-row-item">
+            <span class="step-title-green">Step 1:</span>
+            <input type="text" id="callerName" class="webphone-input-field" placeholder="Enter Your Name">
+          </div>
+
+          <div class="step-row-item">
+            <span class="step-title-green">Step 2:</span>
+            <input type="text" id="roomId" class="webphone-input-field" placeholder="Enter Room Name">
+          </div>
+
+          <div class="step-row-item">
+            <span class="step-title-green">Step 3: Call Cell To Invite:</span>
+            <a id="callCellBtn" href="tel:" class="btn-round-red" onclick="triggerCellCall(event)">
+              <span style="font-size:14px;">📞</span>
+              <span>Call Cell</span>
+            </a>
+          </div>
+
+          <div class="step-row-item">
+            <span class="step-title-green">Send Text/E-mail Invite:</span>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <button id="inviteSendBtn" class="btn-round-blue" onclick="sendInvite()">
+                <span style="font-size:14px;">✉️</span>
+                <span>Send<br>Invite</span>
+              </button>
+
+              <div class="vintage-toggle-panel">
+                <div class="toggle-label-group">
+                  <span id="textLightPhone" class="indicator-light active-red"></span>
+                  <span>Text</span>
+                </div>
+                <label class="switch-container">
+                  <input type="checkbox" id="phoneInviteToggle" onchange="toggleInviteMode()">
+                  <span class="slider-track"></span>
+                </label>
+                <div class="toggle-label-group">
+                  <span id="emailLightPhone" class="indicator-light"></span>
+                  <span>E-mail</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-row-item">
+            <span class="step-title-green" style="font-size: 15px;">Step 4: Start Video Call</span>
+            <button id="joinVideoBtn" class="btn-square-start-red" onclick="startCall()">
+              <span style="font-size: 16px;">📹</span>
+              <span>Start Call</span>
+            </button>
+          </div>
         </div>
       </div>
+
       <div id="videoStreamView" class="video-grid" style="display:none;">
-        <div class="video-card"><h3 style="margin: 0 0 8px 0; font-size: 14px;">Local Stream (You)</h3><video id="localVideo" autoplay playsinline muted></video></div>
+        <div class="video-card">
+          <h3 style="margin: 0 0 8px 0; font-size: 14px;">Local Stream (You)</h3>
+          <video id="localVideo" autoplay playsinline muted></video>
+        </div>
       </div>
+
       <div id="inCallControls" class="incall-controls-bar" style="display:none;">
-        <button id="toggleMicBtn" class="btn-media-toggle" onclick="toggleAudio()">🎙️</button>
-        <button id="toggleCamBtn" class="btn-media-toggle" onclick="toggleVideo()">📹</button>
+        <button id="toggleMicBtn" class="btn-media-toggle" onclick="toggleAudio()" title="Mute/Unmute Mic">🎙️</button>
+        <button id="toggleCamBtn" class="btn-media-toggle" onclick="toggleVideo()" title="Turn Camera On/Off">📹</button>
+        <button id="toggleSnapshotBtn" class="btn-media-toggle" onclick="toggleSnapshotMode()" title="Toggle Low-Bandwidth Snapshot Mode (1 FPS)">🐢</button>
         <button id="hangUpBtn" class="btn-red-end" onclick="hangUpCall()">🔴 End Call</button>
+      </div>
+
+      <div class="privacy-notice-badge">
+        🔒 <b>Peer-to-Peer Encrypted Video:</b> Direct WebRTC video calling with zero recordings or accounts required.
       </div>
     </div>
 
-    <!-- OTHER TABS -->
-    <div id="tab-level1-text" class="tab-content"><h2 style="color: #63e685;">Level 1 - WebText</h2><div class="web-chat-box"><div id="web-chat-thread"></div><div style="display:flex;gap:8px;"><input type="text" id="webChatInput" style="flex:1;"><button id="sendWebChatBtn">Send</button></div></div></div>
-    <div id="tab-level2" class="tab-content"><div class="under-construction-box"><h1 style="color: #ff3b30;">Under Construction</h1></div></div>
-    <div id="tab-maps" class="tab-content"><h2 style="color: #ff9500;">📍 Maps</h2><div class="maps-box"><button onclick="centerMapOnUser(true)">Refresh GPS</button><iframe id="googleMapIframe"></iframe></div></div>
-    <div id="tab-radio" class="tab-content"><h2 style="color: #e040fb;">📻 Radio</h2><div class="radio-box"><audio id="radioAudioPlayer" controls></audio></div></div>
-    <div id="tab-art" class="tab-content"><h2 style="color: #ffd60a;">🏛️ Gallery</h2><div class="art-box"><img id="mainArtworkImg" src="" style="display:none;" onload="onArtworkImageLoaded()"></div></div>
-
-    <!-- GAME ON TAB ("PICTURE THIS!") -->
+    <!-- TAB 2: GAME ON! ("PICTURE THIS!") -->
     <div id="tab-game" class="tab-content">
-      
+
       <!-- PHASE 1: LOBBY -->
       <div id="gamePhaseLobby" class="game-phase active">
         <p style="color: #aaa; margin: 0;">Ensure you are in an active Video Call first.</p>
         <div id="lobbyVideoRow" class="game-video-row"></div>
-        <button class="btn-mega-enter" style="background:#ff3b30; color:#fff;" onclick="transitionToPieceSelection()">Play Picture This</button>
+        <button class="btn-mega-enter" style="background:#ff3b30; color:#fff; max-width: 420px;" onclick="transitionToPieceSelection()">Play Picture This</button>
       </div>
 
       <!-- PHASE 2: PIECE SELECTION -->
       <div id="gamePhaseSelect" class="game-phase">
         <div id="selectVideoRow" class="game-video-row"></div>
         <h2 style="color: #ffd60a; margin: 0;">Pick a Game Piece</h2>
-        
-        <!-- Individual Glowing Game Piece Selection Boxes -->
+
         <div class="game-pieces-grid">
           <button class="game-piece-btn" id="piece-red" onclick="selectPiece('red')" title="Red Token" aria-label="Red Game Piece">
             <img src="Red_Icon.jpeg" alt="Red Game Piece">
@@ -611,10 +957,12 @@
 
       <!-- PHASE 3: GAME BOARD -->
       <div id="gamePhaseBoard" class="game-phase">
+        <button id="btnGameReset" class="btn-game-reset-top" onclick="resetGame()" title="Reset the game and start fresh">🔄 Game Reset</button>
+
         <div class="board-container">
-          <!-- BOARD BACKGROUND -->
-          <img src="picture-this-board.jpg" class="board-bg" alt="Game Board">
-          
+          <!-- UPDATED 30-SPACE GAME BOARD -->
+          <img src="picture-this-board.jpeg" class="board-bg" alt="Picture This! Game Board">
+
           <!-- CORNER VIDEO CONTAINERS -->
           <div id="corner1" class="corner-video top-left"></div>
           <div id="corner2" class="corner-video top-right"></div>
@@ -632,28 +980,33 @@
           <button class="game-nav-btn" onclick="showSubView('artwork')">My ArtWork</button>
           <button class="game-nav-btn" style="color: #30d158; border-color: #30d158;" onclick="showSubView('money')">My Money</button>
           <button id="btnRollDice" class="game-nav-btn dice-btn" onclick="rollDice()" disabled>Roll Dice</button>
-          <button class="game-nav-btn bid-btn" onclick="openBidModal()">BID!</button>
           <button class="game-nav-btn" onclick="showSubView('rules')">Game Rules</button>
           <button class="game-nav-btn return-video-btn" onclick="returnToVideoChat()">📹 Return to Video Chat</button>
         </div>
-      </div>
-      
-      <!-- GAME SUB-VIEWS -->
-      <div id="gameSubArtwork" style="display:none; margin-top:20px;">
-        <h3 style="color:#ffd60a;">My Portfolio</h3><p style="color:#aaa;">Hover/Tap to inspect secret values.</p>
-        <div class="portfolio-grid">
-          <div class="portfolio-item">
-            <img src="15FDDD6C-6205-4F68-8C6A-338AB0FA6C84_4_5005_c.jpeg" class="main-art" alt="Artwork Backing">
-            <img src="84DD302A-1B51-4861-AC13-83430EABF508_4_5005_c.jpeg" class="portfolio-value-badge" alt="Secret Value">
+
+        <!-- PLAYER ARTWORKS STRIP -->
+        <div id="boardArtworkStrip" class="game-bottom-art-strip">
+          <div class="game-bottom-art-header">
+            <span>🖼️ My Artworks</span>
+            <span id="bottomArtCount" style="color:#aaa; font-weight:700;">0 Paintings</span>
           </div>
-          <div class="portfolio-item">
-            <img src="15FDDD6C-6205-4F68-8C6A-338AB0FA6C84_4_5005_c.jpeg" class="main-art" alt="Artwork Backing">
-            <img src="44597DDA-24A4-4EE9-9007-4D59DD62645A_4_5005_c.jpeg" class="portfolio-value-badge" alt="Forgery">
+          <div id="bottomArtRow" class="game-bottom-art-row">
+            <span style="color:#666; font-size:12px; font-style:italic;">Your acquired paintings will line up here...</span>
           </div>
         </div>
       </div>
 
-      <!-- LIVE CALCULATED MONEY & BILL DENOMINATIONS VIEW -->
+      <!-- SUB-VIEW: PORTFOLIO -->
+      <div id="gameSubArtwork" style="display:none; margin-top:20px;">
+        <h3 style="color:#ffd60a;">My Portfolio</h3>
+        <p style="color:#aaa;">Tap any painting to inspect full size. Your secret values are only visible to you.</p>
+        <div class="portfolio-grid"></div>
+        <div style="margin-top: 20px;">
+          <button class="btn-game-action gold" onclick="showSubView('board')">← Back to GameBoard</button>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW: MONEY LEDGER -->
       <div id="gameSubMoney" class="money-ledger-panel" style="display:none;">
         <h3 style="color:#30d158; margin: 0 0 6px 0; text-transform: uppercase; letter-spacing: 1px; font-size: 14px;">My Ledger</h3>
         <h1 id="playerCashDisplay" style="font-size: 44px; margin: 0; color: #fff; letter-spacing: -0.5px;">$15,000,000</h1>
@@ -661,14 +1014,13 @@
           <span id="playerBillCountSummary">12 bills on hand</span>
           <span id="cashDeltaPill" class="cash-delta-pill"></span>
         </div>
-        <div id="billDenominationsGrid" class="bill-denominations-grid">
-          <!-- Live calculated bill boxes rendered here -->
-        </div>
+        <div id="billDenominationsGrid" class="bill-denominations-grid"></div>
         <div style="margin-top: 20px;">
           <button class="btn-game-action gold" onclick="showSubView('board')">← Back to GameBoard</button>
         </div>
       </div>
 
+      <!-- SUB-VIEW: OFFICIAL RULES -->
       <div id="gameSubRules" class="rules-panel">
         <div class="rules-header-row">
           <h2>PICTURE THIS! – Official Game Rules</h2>
@@ -680,94 +1032,103 @@
 
         <h3>Game Setup</h3>
         <ol>
-          <li><strong>The Bank:</strong> Appoint one player (or your WebRTC cloud umpire) to act as the Banker. The Banker manages the cash, the Artwork deck, and the Value deck.</li>
-          <li><strong>Starting Capital:</strong> The Banker issues <strong>$15,000,000</strong> to each player (e.g., one $5M, nine $1M, and two $500k notes).</li>
-          <li><strong>The Starting Portfolio:</strong> Shuffle the Artwork and Value decks separately. The Banker deals one Artwork card face-up to each player, followed by one Value card face-down.</li>
-          <li><strong>Secret Values:</strong> Players secretly slide their Value card underneath their Artwork card. You may look at your own Value cards at any time, but you must keep them hidden from your opponents.</li>
+          <li><strong>The Bank:</strong> The cloud umpire acts as the Banker, managing the cash, Artwork deck, and Value deck.</li>
+          <li><strong>Starting Capital:</strong> Each player starts with <strong>$15,000,000</strong> (one $5M, nine $1M, and two $500k notes).</li>
+          <li><strong>The Starting Portfolio:</strong> Each player is dealt one face-up Artwork card and one secret face-down Value card.</li>
+          <li><strong>Secret Values:</strong> You may view your own Value cards at any time, but they remain hidden from opponents until the end of the game.</li>
         </ol>
 
         <h3>On Your Turn</h3>
-        <p>Players take turns rolling a standard 6-sided die and moving their token clockwise around the 30-space circular track. You must execute the action of the space you land on. Two or more players may occupy the same space.</p>
+        <p>Roll a 6-sided die and move clockwise around the 30-space circular track. Execute the action of the space you land on. Multiple players may occupy the same space.</p>
 
         <h3>The Board Spaces</h3>
-
         <h4>1. Bank Auction (11 Spaces)</h4>
-        <p>The Bank places the top Artwork card from the deck onto the center easel.</p>
         <ul>
-          <li>The Banker opens the bidding. Any player may bid, regardless of whose turn it is.</li>
-          <li>Bids must be in increments of at least $500,000.</li>
-          <li>The highest bidder pays their bid amount to the Bank, takes the Artwork card, and immediately draws the top Value card, sliding it secretly behind their new painting.</li>
-          <li class="rules-note">Note: If no one bids, the Artwork goes to the bottom of the deck.</li>
+          <li>Top Artwork card goes on the center easel. Any player may bid in increments of at least $500,000.</li>
+          <li>Highest bidder pays the Bank, takes the Artwork, and draws a secret Value card.</li>
+          <li class="rules-note">If no one bids, the Artwork goes to the bottom of the deck.</li>
         </ul>
 
         <h4>2. Private Auction (3 Spaces)</h4>
-        <p>You must auction off one of the artworks from your own portfolio to the other players!</p>
         <ul>
           <li>The player to your immediate left chooses which of your paintings goes on the block.</li>
-          <li>You act as the auctioneer and <strong>cannot bid</strong>.</li>
-          <li>The highest bidder pays <strong>you</strong> directly. They take the Artwork card and all Value cards attached to it. The buyer cannot look at the attached Value cards until the transaction is complete.</li>
-          <li class="rules-note">Note: If you own no artwork when you land here, nothing happens and your turn ends.</li>
+          <li>You act as auctioneer and <strong>cannot bid</strong>.</li>
+          <li>The highest bidder pays <strong>you</strong> directly and takes the Artwork plus all Value cards attached to it.</li>
+          <li class="rules-note">If you own no artwork, nothing happens and your turn ends.</li>
         </ul>
 
         <h4>3. Direct Purchase (7 Spaces: $1.5M, $2.0M, or $2.5M)</h4>
-        <p>You have the exclusive option to buy the top Artwork card directly from the Bank for the price printed on the space.</p>
         <ul>
-          <li>If you choose to buy, pay the Bank, take the Artwork, and draw the top Value card.</li>
-          <li>No other player may bid or interfere.</li>
-          <li>If you decline the purchase, the Artwork remains on top of the deck and your turn ends.</li>
+          <li>Exclusive option to buy the top Artwork card from the Bank for the space's price and draw a Value card.</li>
+          <li class="rules-note">If declined, the Artwork stays on top of the deck and your turn ends.</li>
         </ul>
 
         <h4>4. Collect $3,000,000 OR a Value Card (5 Spaces)</h4>
-        <p>You are presented with a market choice: liquidity or asset inflation.</p>
         <ul>
-          <li><strong>Option A:</strong> Take $3,000,000 in cash from the Bank.</li>
-          <li><strong>Option B:</strong> Draw the top Value card from the deck and secretly add it to an Artwork you already own. This allows you to increase a painting's worth by stacking multiple Value cards behind it.</li>
-          <li class="rules-note">Note: If you do not own any artwork, you must take the cash.</li>
+          <li><strong>Option A:</strong> Take $3,000,000 cash from the Bank.</li>
+          <li><strong>Option B:</strong> Draw a secret Value card and attach it to an Artwork you already own.</li>
+          <li class="rules-note">If you own no artwork, you must take the cash.</li>
         </ul>
 
         <h4>5. Inherit a Painting (4 Spaces)</h4>
-        <p>A wealthy benefactor has left you a masterpiece. Take the top Artwork card and the top Value card from the Bank completely free of charge.</p>
+        <p>Take the top Artwork card and top Value card from the Bank free of charge.</p>
 
-        <h3>The Portfolio Rules (Values &amp; Forgeries)</h3>
+        <h3>Values &amp; Forgeries</h3>
         <ul>
-          <li><strong>Stacking:</strong> A single Artwork can have multiple Value cards stacked behind it. Its total worth is the sum of all its attached cards.</li>
-          <li><strong>Permanence:</strong> Once a Value card is assigned to an Artwork, it cannot be moved to a different painting.</li>
-          <li><strong>The Forgery Rule:</strong> If <strong>any</strong> Value card attached to an Artwork is a "Forgery", that painting is definitively proven fake. Its total value drops to <strong>$0</strong>, regardless of how many other legitimate Value cards are stacked with it.</li>
-          <li><strong>Bluffing:</strong> You are highly encouraged to hype up your forgeries to trick opponents into buying them during Private Auctions!</li>
+          <li><strong>Stacking &amp; Permanence:</strong> Multiple Value cards can be stacked on one painting and cannot be moved once assigned.</li>
+          <li><strong>The Forgery Rule:</strong> If <strong>any</strong> Value card attached to a painting is a Forgery, that painting's total value drops to <strong>$0</strong>.</li>
         </ul>
 
         <h3>Game End &amp; Victory</h3>
-        <p>The game instantly ends the moment the final Artwork card is acquired from the Bank.</p>
-        <p>At this point, all players reveal their Value cards.</p>
-        <ol>
-          <li>Discard the value of any painting containing a Forgery card.</li>
-          <li>Sum the valid Value cards in your portfolio.</li>
-          <li>Add your remaining cash on hand.</li>
-        </ol>
-        <p><strong>The player with the highest total Net Worth is the ultimate collector and wins the game!</strong></p>
+        <p>The game ends the instant the final Artwork card is acquired from the Bank. All Value cards are revealed, forged paintings are zeroed out, and the player with the highest Net Worth (valid paintings + remaining cash) wins.</p>
 
         <div style="text-align:center; margin-top:18px;">
           <button class="btn-game-action gold" onclick="showSubView('board')">← Back to GameBoard</button>
         </div>
       </div>
     </div>
+
   </div>
 
   <script>
     const SIGNALING_SERVER = "https://webrtc-signaling-do2l.onrender.com";
-    
     const socket = io(SIGNALING_SERVER);
-    let localStream;
+
+    let localStream = null;
     let peerConnections = {};
-    let currentCoords = null;
     let isAudioMuted = false;
     let isVideoMuted = false;
+    let snapshotModeActive = false;
+    let networkMonitorInterval = null;
 
     const roomIdInput = document.getElementById('roomId');
     const callerNameInput = document.getElementById('callerName');
-    const webTextSenderNameInput = document.getElementById('webTextSenderName') || {value: ''}; 
     const statusDiv = document.getElementById('status');
-    const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+    let rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function loadIceServers() {
+      try {
+        const res = await fetch(`${SIGNALING_SERVER}/api/ice-servers`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.iceServers && data.iceServers.length > 0) {
+            rtcConfig = { iceServers: data.iceServers };
+          }
+        }
+      } catch (err) {
+        console.warn("Using fallback STUN servers:", err);
+      }
+    }
 
     function updateGridLayout() {
       const grid = document.getElementById('videoStreamView');
@@ -782,30 +1143,37 @@
     function ensureCardVideoPlaying(card) {
       if (!card) return;
       const vid = card.querySelector('video');
-      if (vid && vid.srcObject) {
-        vid.play().catch(() => {});
-      }
+      if (vid && vid.srcObject) vid.play().catch(() => {});
     }
 
-    callerNameInput.addEventListener('input', (e) => { if(webTextSenderNameInput.tagName) webTextSenderNameInput.value = e.target.value; });
-
-    function triggerCellCall(event) {
+    function triggerCellCall() {
       const number = prompt("Enter phone number to call (optional):", "");
       const callLink = document.getElementById('callCellBtn');
       callLink.href = (number && number.trim()) ? `tel:${encodeURIComponent(number.trim())}` : "tel:";
       setTimeout(() => { document.getElementById('returnModal').style.display = 'flex'; }, 10000);
     }
-    function closeReturnModal() { document.getElementById('returnModal').style.display = 'none'; }
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const roomParam = urlParams.get('room');
-    if (roomParam) {
-      roomIdInput.value = roomParam;
-      const tId = document.getElementById('webTextRoomId');
-      if (tId) tId.value = roomParam;
+    function closeReturnModal() {
+      document.getElementById('returnModal').style.display = 'none';
     }
 
+    function toggleInviteMode() {
+      const isEmail = document.getElementById('phoneInviteToggle').checked;
+      document.getElementById('textLightPhone').className = isEmail ? 'indicator-light' : 'indicator-light active-red';
+      document.getElementById('emailLightPhone').className = isEmail ? 'indicator-light active-red' : 'indicator-light';
+    }
+
+    // URL Parameter handling
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomParam = urlParams.get('room');
+    if (roomParam) roomIdInput.value = roomParam;
+
     window.addEventListener('DOMContentLoaded', () => {
+      loadIceServers();
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeArtFullscreen();
+      });
+
       if (roomParam) {
         document.getElementById('mainHeader').style.display = 'none';
         document.getElementById('webphoneMainSection').style.display = 'none';
@@ -813,12 +1181,14 @@
         document.getElementById('status').style.display = 'none';
         document.getElementById('responderAccessBox').style.display = 'block';
       }
+
       renderPrivateMoney();
     });
 
     document.getElementById('megaEnterBtn').addEventListener('click', () => {
       document.getElementById('responderAccessBox').style.display = 'none';
       document.getElementById('status').style.display = 'block';
+      document.getElementById('mainHeader').style.display = 'flex';
       startCall();
     });
 
@@ -828,7 +1198,6 @@
         '#corner1 .video-card, #corner2 .video-card, #corner3 .video-card, #corner4 .video-card, #selectVideoRow .video-card, #lobbyVideoRow .video-card'
       ));
 
-      // Place local stream card first for a clean grid layout
       allCards.sort((a, b) => {
         const aIsLocal = !!a.querySelector('#localVideo');
         const bIsLocal = !!b.querySelector('#localVideo');
@@ -844,25 +1213,18 @@
         ensureCardVideoPlaying(card);
       });
 
-      // Ensure any video cards already in the grid keep playing smoothly
       videoGrid.querySelectorAll('.video-card').forEach(ensureCardVideoPlaying);
+      setGameHeaderHidden(false);
 
-      // Switch back to the WebPhone tab while keeping all WebRTC & audio/video connections intact
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
       document.querySelectorAll('.tab-btn')[0].classList.add('active');
       document.getElementById('tab-level1-phone').classList.add('active');
 
       const hasActiveCall = !!localStream || Object.keys(peerConnections).length > 0;
-      if (hasActiveCall) {
-        document.getElementById('webphoneMainSection').style.display = 'none';
-        videoGrid.style.display = 'grid';
-        document.getElementById('inCallControls').style.display = 'flex';
-      } else {
-        document.getElementById('webphoneMainSection').style.display = 'block';
-        videoGrid.style.display = 'none';
-        document.getElementById('inCallControls').style.display = 'none';
-      }
+      document.getElementById('webphoneMainSection').style.display = hasActiveCall ? 'none' : 'block';
+      videoGrid.style.display = hasActiveCall ? 'grid' : 'none';
+      document.getElementById('inCallControls').style.display = hasActiveCall ? 'flex' : 'none';
 
       updateGridLayout();
     }
@@ -874,8 +1236,9 @@
       }
       document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
       if (tabName === 'game') {
-        document.querySelectorAll('.tab-btn')[6].classList.add('active');
+        document.querySelectorAll('.tab-btn')[1].classList.add('active');
         document.getElementById('tab-game').classList.add('active');
         enterGameLobby();
       }
@@ -890,33 +1253,19 @@
     let latestState = null;
     let myPrivateState = { cash: 15000000, portfolio: [], secretPortfolioTotal: 0, secretNetWorth: 15000000 };
     let auctionCountdownInterval = null;
+    let isAuctionPreviewFullscreen = false;
+    let lastPreviewedAuctionKey = null;
 
-    const PIECE_COLORS = {
-      red: '#ff3b30',
-      green: '#30d158',
-      blue: '#0a84ff',
-      yellow: '#ffd60a'
-    };
-
-    const PIECE_IMAGES = {
-      red: 'Red_Icon.jpeg',
-      green: 'Green_Icon.jpeg',
-      blue: 'Blue_Icon.jpeg',
-      yellow: 'Yellow_Icon.jpeg'
-    };
-
+    const PIECE_COLORS = { red: '#ff3b30', green: '#30d158', blue: '#0a84ff', yellow: '#ffd60a' };
+    const PIECE_IMAGES = { red: 'Red_Icon.jpeg', green: 'Green_Icon.jpeg', blue: 'Blue_Icon.jpeg', yellow: 'Yellow_Icon.jpeg' };
     const FALLBACK_ART = "15FDDD6C-6205-4F68-8C6A-338AB0FA6C84_4_5005_c.jpeg";
 
-    // ==========================================
-    // LIVE BILL DENOMINATION WALLET ENGINE
-    // ==========================================
     const BILL_DENOMINATIONS = [
       { value: 5000000, shortLabel: '$5M Note', fullLabel: '$5,000,000', accent: '#ffd60a', bg: 'linear-gradient(145deg, #2b2304, #141002)' },
       { value: 1000000, shortLabel: '$1M Note', fullLabel: '$1,000,000', accent: '#30d158', bg: 'linear-gradient(145deg, #0e2c18, #07160c)' },
       { value: 500000,  shortLabel: '$500K Note', fullLabel: '$500,000', accent: '#64d2ff', bg: 'linear-gradient(145deg, #0b2436, #06131c)' }
     ];
 
-    // Starting Capital per Official Rules: 1 x $5M, 9 x $1M, 2 x $500k = $15,000,000
     let myWallet = { 5000000: 1, 1000000: 9, 500000: 2, remainder: 0 };
     let lastCashDelta = 0;
 
@@ -926,27 +1275,13 @@
 
     function buildFreshWallet(amount) {
       let rem = Math.max(0, Math.round(Number(amount) || 0));
-      if (rem === 15000000) {
-        return { 5000000: 1, 1000000: 9, 500000: 2, remainder: 0 };
-      }
+      if (rem === 15000000) return { 5000000: 1, 1000000: 9, 500000: 2, remainder: 0 };
       const w = { 5000000: 0, 1000000: 0, 500000: 0, remainder: 0 };
-      if (rem >= 2000000 && rem % 1000000 === 0) {
-        w[500000] = 2;
-        rem -= 1000000;
-      } else if (rem % 1000000 === 500000) {
-        w[500000] = 1;
-        rem -= 500000;
-      }
-      w[5000000] = Math.floor(rem / 5000000);
-      rem -= w[5000000] * 5000000;
-
-      w[1000000] = Math.floor(rem / 1000000);
-      rem -= w[1000000] * 1000000;
-
-      const extra500 = Math.floor(rem / 500000);
-      w[500000] += extra500;
-      rem -= extra500 * 500000;
-
+      if (rem >= 2000000 && rem % 1000000 === 0) { w[500000] = 2; rem -= 1000000; }
+      else if (rem % 1000000 === 500000) { w[500000] = 1; rem -= 500000; }
+      w[5000000] = Math.floor(rem / 5000000); rem -= w[5000000] * 5000000;
+      w[1000000] = Math.floor(rem / 1000000); rem -= w[1000000] * 1000000;
+      const extra500 = Math.floor(rem / 500000); w[500000] += extra500; rem -= extra500 * 500000;
       w.remainder = rem;
       return w;
     }
@@ -961,7 +1296,6 @@
       const target = Math.max(0, Math.round(Number(newCash) || 0));
       const current = getWalletTotal(myWallet);
       const delta = target - current;
-
       if (delta === 0) return;
       lastCashDelta = delta;
 
@@ -970,90 +1304,39 @@
         return;
       }
 
-      // Cash gained (e.g., Collect $3M or Private Auction payout)
       if (delta > 0) {
         let add = delta;
-        const add5M = Math.floor(add / 5000000);
-        myWallet[5000000] += add5M;
-        add -= add5M * 5000000;
-
-        const add1M = Math.floor(add / 1000000);
-        myWallet[1000000] += add1M;
-        add -= add1M * 1000000;
-
-        const add500k = Math.floor(add / 500000);
-        myWallet[500000] += add500k;
-        add -= add500k * 500000;
-
+        const add5M = Math.floor(add / 5000000); myWallet[5000000] += add5M; add -= add5M * 5000000;
+        const add1M = Math.floor(add / 1000000); myWallet[1000000] += add1M; add -= add1M * 1000000;
+        const add500k = Math.floor(add / 500000); myWallet[500000] += add500k; add -= add500k * 500000;
         myWallet.remainder = (myWallet.remainder || 0) + add;
-        if (myWallet.remainder >= 500000) {
-          const carry = Math.floor(myWallet.remainder / 500000);
-          myWallet[500000] += carry;
-          myWallet.remainder -= carry * 500000;
-        }
-        if (getWalletTotal(myWallet) !== target) {
-          myWallet = buildFreshWallet(target);
-        }
+        if (getWalletTotal(myWallet) !== target) myWallet = buildFreshWallet(target);
         return;
       }
 
-      // Cash spent (e.g., Direct Purchase or Auction win)
       let owed = -delta;
-      const nonStandard = owed % 500000;
-      if (nonStandard > 0) {
-        if ((myWallet.remainder || 0) >= nonStandard) {
-          myWallet.remainder -= nonStandard;
-          owed -= nonStandard;
-        } else {
-          myWallet = buildFreshWallet(target);
-          return;
-        }
-      }
+      const use5M = Math.min(myWallet[5000000], Math.floor(owed / 5000000)); myWallet[5000000] -= use5M; owed -= use5M * 5000000;
+      const use1M = Math.min(myWallet[1000000], Math.floor(owed / 1000000)); myWallet[1000000] -= use1M; owed -= use1M * 1000000;
+      const use500k = Math.min(myWallet[500000], Math.floor(owed / 500000)); myWallet[500000] -= use500k; owed -= use500k * 500000;
 
-      // Pay using available bills largest-first
-      const use5M = Math.min(myWallet[5000000], Math.floor(owed / 5000000));
-      myWallet[5000000] -= use5M;
-      owed -= use5M * 5000000;
-
-      const use1M = Math.min(myWallet[1000000], Math.floor(owed / 1000000));
-      myWallet[1000000] -= use1M;
-      owed -= use1M * 1000000;
-
-      const use500k = Math.min(myWallet[500000], Math.floor(owed / 500000));
-      myWallet[500000] -= use500k;
-      owed -= use500k * 500000;
-
-      // Make change from larger bills when needed
       let guard = 0;
       while (owed > 0 && guard < 100) {
         guard++;
         if (owed >= 1000000 && myWallet[5000000] > 0) {
-          myWallet[5000000] -= 1;
-          myWallet[1000000] += 5;
-          const take1M = Math.min(myWallet[1000000], Math.floor(owed / 1000000));
-          myWallet[1000000] -= take1M;
-          owed -= take1M * 1000000;
+          myWallet[5000000] -= 1; myWallet[1000000] += 5;
+          const take = Math.min(myWallet[1000000], Math.floor(owed / 1000000));
+          myWallet[1000000] -= take; owed -= take * 1000000;
         } else if (owed >= 500000 && myWallet[1000000] > 0) {
-          myWallet[1000000] -= 1;
-          myWallet[500000] += 2;
-          const take500k = Math.min(myWallet[500000], Math.floor(owed / 500000));
-          myWallet[500000] -= take500k;
-          owed -= take500k * 500000;
+          myWallet[1000000] -= 1; myWallet[500000] += 2;
+          const take = Math.min(myWallet[500000], Math.floor(owed / 500000));
+          myWallet[500000] -= take; owed -= take * 500000;
         } else if (owed >= 500000 && myWallet[5000000] > 0) {
-          myWallet[5000000] -= 1;
-          myWallet[1000000] += 4;
-          myWallet[500000] += 2;
-          const take500k = Math.min(myWallet[500000], Math.floor(owed / 500000));
-          myWallet[500000] -= take500k;
-          owed -= take500k * 500000;
-        } else {
-          break;
-        }
+          myWallet[5000000] -= 1; myWallet[1000000] += 4; myWallet[500000] += 2;
+          const take = Math.min(myWallet[500000], Math.floor(owed / 500000));
+          myWallet[500000] -= take; owed -= take * 500000;
+        } else { break; }
       }
-
-      if (getWalletTotal(myWallet) !== target) {
-        myWallet = buildFreshWallet(target);
-      }
+      if (getWalletTotal(myWallet) !== target) myWallet = buildFreshWallet(target);
     }
 
     function renderPrivateMoney() {
@@ -1065,9 +1348,7 @@
 
       const totalBillCount = myWallet[5000000] + myWallet[1000000] + myWallet[500000] + (myWallet.remainder > 0 ? 1 : 0);
       const summaryEl = document.getElementById('playerBillCountSummary');
-      if (summaryEl) {
-        summaryEl.innerText = totalBillCount === 1 ? '1 bill on hand' : `${totalBillCount} bills on hand`;
-      }
+      if (summaryEl) summaryEl.innerText = totalBillCount === 1 ? '1 bill on hand' : `${totalBillCount} bills on hand`;
 
       const deltaPill = document.getElementById('cashDeltaPill');
       if (deltaPill) {
@@ -1086,23 +1367,18 @@
       const grid = document.getElementById('billDenominationsGrid');
       if (!grid) return;
 
-      let html = BILL_DENOMINATIONS.map(denom => {
+      grid.innerHTML = BILL_DENOMINATIONS.map(denom => {
         const count = myWallet[denom.value] || 0;
         const subtotal = count * denom.value;
         const pipCount = Math.min(count, 12);
         const extraPips = count > 12 ? `<span style="font-size:10px; color:${denom.accent}; font-weight:800;">+${count - 12}</span>` : '';
         let pipsHtml = '';
-        for (let i = 0; i < pipCount; i++) {
-          pipsHtml += `<span class="bill-pip" style="background:${denom.accent};"></span>`;
-        }
+        for (let i = 0; i < pipCount; i++) pipsHtml += `<span class="bill-pip" style="background:${denom.accent};"></span>`;
         pipsHtml += extraPips;
 
         return `
           <div class="bill-box ${count === 0 ? 'empty-denom' : ''}" style="background:${denom.bg}; border-color:${denom.accent};">
-            <div class="bill-box-header" style="color:${denom.accent};">
-              <span>${denom.shortLabel}</span>
-              <span>BANK NOTE</span>
-            </div>
+            <div class="bill-box-header" style="color:${denom.accent};"><span>${denom.shortLabel}</span><span>BANK NOTE</span></div>
             <div class="bill-denom-amount">${denom.fullLabel}</div>
             <div class="bill-count-badge" style="color:${denom.accent};">× ${count}</div>
             <div class="bill-pips-row">${pipsHtml}</div>
@@ -1110,23 +1386,6 @@
           </div>
         `;
       }).join('');
-
-      if (myWallet.remainder && myWallet.remainder > 0) {
-        html += `
-          <div class="bill-box" style="background:linear-gradient(145deg, #2b1d2e, #150e17); border-color:#e040fb;">
-            <div class="bill-box-header" style="color:#e040fb;">
-              <span>Reserve Voucher</span>
-              <span>CHANGE</span>
-            </div>
-            <div class="bill-denom-amount">$${myWallet.remainder.toLocaleString('en-US')}</div>
-            <div class="bill-count-badge" style="color:#e040fb;">× 1</div>
-            <div class="bill-pips-row"><span class="bill-pip" style="background:#e040fb;"></span></div>
-            <div class="bill-subtotal">Subtotal: $${myWallet.remainder.toLocaleString('en-US')}</div>
-          </div>
-        `;
-      }
-
-      grid.innerHTML = html;
     }
 
     function getRoomId() {
@@ -1142,23 +1401,46 @@
       setTimeout(() => { toast.style.display = 'none'; }, 3000);
     }
 
+    function closeArtFullscreen() {
+      const banner = document.getElementById('artFsAuctionBanner');
+      if (banner) banner.style.display = 'none';
+      isAuctionPreviewFullscreen = false;
+      document.getElementById('artFullscreenModal').style.display = 'none';
+    }
+
     function zoomGameArt(imgUrl, title, details) {
+      const banner = document.getElementById('artFsAuctionBanner');
+      if (banner) banner.style.display = 'none';
+      isAuctionPreviewFullscreen = false;
       document.getElementById('artFullscreenImg').src = imgUrl || FALLBACK_ART;
       document.getElementById('artFsTitle').innerText = title || "Masterpiece";
       document.getElementById('artFsDetails').innerText = details || "";
       document.getElementById('artFullscreenModal').style.display = 'flex';
     }
-    function closeArtFullscreen() {
-      document.getElementById('artFullscreenModal').style.display = 'none';
+
+    function openAuctionPreviewFullscreen(auc, remainingSecs) {
+      const art = auc.artwork || {};
+      document.getElementById('artFullscreenImg').src = art.imageUrl || FALLBACK_ART;
+      document.getElementById('artFsTitle').innerText = art.title || "Masterpiece";
+      document.getElementById('artFsDetails').innerText = [art.artist || '', art.year || ''].filter(Boolean).join(' • ');
+      const banner = document.getElementById('artFsAuctionBanner');
+      if (banner) {
+        const label = auc.type === 'private' ? 'PRIVATE AUCTION PREVIEW' : 'BANK AUCTION PREVIEW';
+        banner.innerText = `🎨 ${label} — Bidding starts in ${remainingSecs}s`;
+        banner.style.display = 'block';
+      }
+      isAuctionPreviewFullscreen = true;
+      document.getElementById('artFullscreenModal').style.display = 'flex';
     }
 
     function enterGameLobby() {
       const boardActive = document.getElementById('gamePhaseBoard').classList.contains('active');
       const selectActive = document.getElementById('gamePhaseSelect').classList.contains('active');
 
-      // If returning to an already-active Game Board, put video cards straight back into the corners
       if (boardActive) {
+        setGameHeaderHidden(true);
         moveVideosToCorners();
+        renderBottomArtworkStrip();
         return;
       }
 
@@ -1181,31 +1463,26 @@
     function transitionToPieceSelection() {
       document.getElementById('gamePhaseLobby').classList.remove('active');
       document.getElementById('gamePhaseSelect').classList.add('active');
-      const cards = document.getElementById('lobbyVideoRow').querySelectorAll('.video-card');
       const targetRow = document.getElementById('selectVideoRow');
-      cards.forEach(c => {
+      document.getElementById('lobbyVideoRow').querySelectorAll('.video-card').forEach(c => {
         targetRow.appendChild(c);
         ensureCardVideoPlaying(c);
       });
       syncAllPlayerBadges();
     }
 
-    // Apply Individual Icon Image to Badges & Board Tokens
     function applyPieceIcon(el, piece) {
       const color = PIECE_COLORS[piece] || '#fff';
       const imgSrc = PIECE_IMAGES[piece] || PIECE_IMAGES.red;
       el.style.borderColor = color;
       el.style.boxShadow = `0 0 12px ${color}`;
-
       let img = el.querySelector('img');
       if (!img) {
         img = document.createElement('img');
         el.innerHTML = '';
         el.appendChild(img);
       }
-      if (img.getAttribute('src') !== imgSrc) {
-        img.src = imgSrc;
-      }
+      if (img.getAttribute('src') !== imgSrc) img.src = imgSrc;
       img.alt = `${piece || 'Player'} icon`;
     }
 
@@ -1229,18 +1506,10 @@
       return document.getElementById(`card-${playerId}`);
     }
 
-    // Keep every player's chosen icon visible at all times inside their player box & corner box
     function syncAllPlayerBadges() {
-      if (myGamePiece && socket.id) {
-        playerPiecesById[socket.id] = myGamePiece;
-      }
-      gamePlayers.forEach(p => {
-        if (p.id && p.piece) {
-          playerPiecesById[p.id] = p.piece;
-        }
-      });
+      if (myGamePiece && socket.id) playerPiecesById[socket.id] = myGamePiece;
+      gamePlayers.forEach(p => { if (p.id && p.piece) playerPiecesById[p.id] = p.piece; });
 
-      // Local player badge (works even before socket connects)
       if (myGamePiece) {
         const localCard = findPlayerCard('local');
         if (localCard) ensureBadgeOnContainer(localCard, myGamePiece);
@@ -1251,7 +1520,6 @@
         }
       }
 
-      // All known players' badges
       const corners = ['corner1', 'corner2', 'corner3', 'corner4'];
       const boardActive = document.getElementById('gamePhaseBoard').classList.contains('active');
 
@@ -1266,11 +1534,8 @@
             ensureBadgeOnContainer(corner, piece);
           }
         } else if (boardActive) {
-          // Player joined game without a video card yet: ensure a corner box shows their name + icon
           let corner = corners.map(id => document.getElementById(id)).find(c => c && c.dataset.playerId === pid);
-          if (!corner) {
-            corner = corners.map(id => document.getElementById(id)).find(c => c && !c.dataset.playerId && c.children.length === 0);
-          }
+          if (!corner) corner = corners.map(id => document.getElementById(id)).find(c => c && !c.dataset.playerId && c.children.length === 0);
           if (corner) {
             corner.dataset.playerId = pid;
             const playerObj = gamePlayers.find(p => p.id === pid);
@@ -1278,7 +1543,7 @@
             if (!corner.querySelector('.corner-placeholder-card')) {
               const ph = document.createElement('div');
               ph.className = 'corner-placeholder-card';
-              ph.innerHTML = `<div class="corner-placeholder-name">${pName}</div>`;
+              ph.innerHTML = `<div class="corner-placeholder-name">${escapeHtml(pName)}</div>`;
               corner.appendChild(ph);
             }
             ensureBadgeOnContainer(corner, piece);
@@ -1292,8 +1557,6 @@
       if (socket.id) playerPiecesById[socket.id] = color;
       document.querySelectorAll('.game-piece-btn').forEach(btn => btn.classList.remove('selected'));
       document.getElementById(`piece-${color}`).classList.add('selected');
-
-      // Show icon immediately inside local player's box
       syncAllPlayerBadges();
 
       socket.emit('game-select-piece', {
@@ -1309,14 +1572,21 @@
       syncAllPlayerBadges();
     });
 
+    function setGameHeaderHidden(hidden) {
+      const header = document.getElementById('mainHeader');
+      if (header) header.style.display = hidden ? 'none' : 'flex';
+    }
+
     socket.on('game-started', ({ players }) => {
       gamePlayers = players;
       resetStartingWallet(15000000);
       document.getElementById('gamePhaseLobby').classList.remove('active');
       document.getElementById('gamePhaseSelect').classList.remove('active');
       document.getElementById('gamePhaseBoard').classList.add('active');
+      setGameHeaderHidden(true);
       moveVideosToCorners();
       syncAllPlayerBadges();
+      renderBottomArtworkStrip();
     });
 
     function moveVideosToCorners() {
@@ -1328,11 +1598,8 @@
         const isLocal = !!card.querySelector('#localVideo');
         const pid = isLocal ? (socket.id || 'local') : (card.id ? card.id.replace('card-', '') : '');
 
-        // Prefer a corner already assigned to this player, otherwise first available
         let targetCorner = corners.map(id => document.getElementById(id)).find(c => c && pid && c.dataset.playerId === pid);
-        if (!targetCorner) {
-          targetCorner = corners.map(id => document.getElementById(id)).find(c => c && !c.querySelector('.video-card'));
-        }
+        if (!targetCorner) targetCorner = corners.map(id => document.getElementById(id)).find(c => c && !c.querySelector('.video-card'));
         if (targetCorner) {
           const placeholder = targetCorner.querySelector('.corner-placeholder-card');
           if (placeholder) placeholder.remove();
@@ -1346,12 +1613,10 @@
         }
       });
 
-      // Make sure corner videos stay playing
       corners.forEach(id => {
         const corner = document.getElementById(id);
         if (corner) corner.querySelectorAll('.video-card').forEach(ensureCardVideoPlaying);
       });
-
       syncAllPlayerBadges();
     }
 
@@ -1359,11 +1624,64 @@
       if (!myGamePiece) return showGameToast("Pick a game piece first!");
       document.getElementById('gamePhaseSelect').classList.remove('active');
       document.getElementById('gamePhaseBoard').classList.add('active');
+      setGameHeaderHidden(true);
       moveVideosToCorners();
+      renderBottomArtworkStrip();
       socket.emit('game-start', { roomId: getRoomId() });
     }
 
-    // Smoothly create or glide tokens around the 30-space circular track
+    function performLocalGameReset() {
+      clearInterval(auctionCountdownInterval);
+      if (isAuctionPreviewFullscreen) closeArtFullscreen();
+      closeBidModal();
+
+      latestState = null;
+      lastPreviewedAuctionKey = null;
+      myGamePiece = null;
+      gamePlayers = [];
+      playerPiecesById = {};
+      myPrivateState = { cash: 15000000, portfolio: [], secretPortfolioTotal: 0, secretNetWorth: 15000000 };
+      resetStartingWallet(15000000);
+
+      document.querySelectorAll('.board-token, .player-badge, .corner-placeholder-card').forEach(el => el.remove());
+      document.querySelectorAll('.corner-video').forEach(cv => {
+        cv.classList.remove('active-turn');
+        delete cv.dataset.playerId;
+      });
+      document.querySelectorAll('.game-piece-btn').forEach(btn => btn.classList.remove('selected'));
+
+      const lobbyRow = document.getElementById('lobbyVideoRow');
+      document.querySelectorAll('#corner1 .video-card, #corner2 .video-card, #corner3 .video-card, #corner4 .video-card, #selectVideoRow .video-card').forEach(card => {
+        card.style.width = '130px';
+        card.style.height = '';
+        const label = card.querySelector('h3');
+        if (label) label.style.display = '';
+        lobbyRow.appendChild(card);
+        ensureCardVideoPlaying(card);
+      });
+
+      document.getElementById('centerConsole').innerHTML =
+        '<button id="btnPlaceToken" class="btn-game-action" style="padding:15px; font-size:16px;" onclick="placeTokens()">Place Your Token on the Board</button>';
+      document.getElementById('btnRollDice').disabled = true;
+
+      showSubView('board');
+      document.getElementById('gamePhaseBoard').classList.remove('active');
+      document.getElementById('gamePhaseSelect').classList.remove('active');
+      document.getElementById('gamePhaseLobby').classList.add('active');
+      setGameHeaderHidden(false);
+      renderBottomArtworkStrip();
+      renderPrivatePortfolio();
+      showGameToast("Game reset! Ready for a new match.", true);
+    }
+
+    function resetGame() {
+      if (!confirm("Reset the game and start fresh?")) return;
+      socket.emit('game-reset', { roomId: getRoomId() });
+      performLocalGameReset();
+    }
+
+    socket.on('game-reset', () => performLocalGameReset());
+
     function drawTokens(players) {
       const container = document.querySelector('.board-container');
       const activeIds = new Set(players.map(p => `token-${p.id}`));
@@ -1381,8 +1699,9 @@
         }
         applyPieceIcon(token, p.piece);
 
+        // Space 1 (index 0) sits at 12 o'clock; 30 evenly spaced wedges clockwise
         const angle = (p.spaceIndex / 30) * 2 * Math.PI - (Math.PI / 2);
-        const radius = 42;
+        const radius = 38;
         const offsetX = (idx % 2 === 0 ? 1.8 : -1.8);
         const offsetY = (idx > 1 ? 1.8 : -1.8);
         const left = 50 + radius * Math.cos(angle) + offsetX;
@@ -1423,6 +1742,8 @@
       document.getElementById('gameSubArtwork').style.display = (view === 'artwork') ? 'block' : 'none';
       document.getElementById('gameSubMoney').style.display = (view === 'money') ? 'block' : 'none';
       document.getElementById('gameSubRules').style.display = (view === 'rules') ? 'block' : 'none';
+      const bottomStrip = document.getElementById('boardArtworkStrip');
+      if (bottomStrip) bottomStrip.style.display = (view === 'artwork') ? 'none' : 'block';
       if (view === 'artwork') renderPrivatePortfolio();
       if (view === 'money') renderPrivateMoney();
     }
@@ -1432,81 +1753,127 @@
       socket.emit('game-roll-dice', { roomId: getRoomId() });
     }
 
-    // Player Choice Emitters
-    function sendDirectBuy(buy) {
-      socket.emit('game-direct-buy', { roomId: getRoomId(), buy });
-    }
-    function sendCollectChoice(choice, artworkId = null) {
-      socket.emit('game-collect-choice', { roomId: getRoomId(), choice, artworkId });
-    }
-    function sendPrivateSelect(artworkId) {
-      socket.emit('game-private-select', { roomId: getRoomId(), artworkId });
-    }
-    function quickBid(amount) {
-      socket.emit('game-place-bid', { roomId: getRoomId(), bidAmount: amount });
-    }
-    function passAuction() {
-      socket.emit('game-auction-pass', { roomId: getRoomId() });
-    }
+    function sendDirectBuy(buy) { socket.emit('game-direct-buy', { roomId: getRoomId(), buy }); }
+    function sendCollectChoice(choice, artworkId = null) { socket.emit('game-collect-choice', { roomId: getRoomId(), choice, artworkId }); }
+    function sendPrivateSelect(artworkId) { socket.emit('game-private-select', { roomId: getRoomId(), artworkId }); }
+    function quickBid(amount) { socket.emit('game-place-bid', { roomId: getRoomId(), bidAmount: amount }); }
+    function passAuction() { socket.emit('game-auction-pass', { roomId: getRoomId() }); }
 
-    // BIDDING KEYPAD MODAL
+    // BIDDING KEYPAD MODAL (FIXED PREFILL & RULE VALIDATION)
     let currentBidValue = "";
+    let bidIsPrefilled = false;
+
     function openBidModal() {
-      if (!latestState || !latestState.auction) {
-        return showGameToast("Bidding is only open during an active auction!");
+      if (!latestState || !latestState.auction) return showGameToast("Bidding is only open during an active auction!");
+      const auc = latestState.auction;
+      const previewEnd = (latestState.phase === 'auction_preview')
+        ? (auc.previewEndsAt || auc.endsAt || 0)
+        : (auc.previewEndsAt || 0);
+      if (latestState.phase === 'auction_preview' || (previewEnd && Date.now() < previewEnd)) {
+        const secs = Math.max(1, Math.ceil((previewEnd - Date.now()) / 1000));
+        return showGameToast(`Viewing painting — bidding starts in ${secs}s!`);
       }
-      currentBidValue = String(latestState.auction.minNextBid);
+      currentBidValue = String(auc.minNextBid);
+      bidIsPrefilled = true;
       updateBidDisplay();
       document.getElementById('bidModal').style.display = 'flex';
     }
     function closeBidModal() { document.getElementById('bidModal').style.display = 'none'; }
     function appendBid(num) {
+      if (bidIsPrefilled) { currentBidValue = ""; bidIsPrefilled = false; }
       if (currentBidValue.length < 12) { currentBidValue += num; updateBidDisplay(); }
     }
-    function clearBid() { currentBidValue = ""; updateBidDisplay(); }
+    function clearBid() { currentBidValue = ""; bidIsPrefilled = false; updateBidDisplay(); }
     function updateBidDisplay() {
-      const display = document.getElementById('bidDisplay');
-      display.innerText = currentBidValue ? "$" + Number(currentBidValue).toLocaleString('en-US') : "$0";
+      document.getElementById('bidDisplay').innerText = currentBidValue ? "$" + Number(currentBidValue).toLocaleString('en-US') : "$0";
     }
     function submitBid() {
-      if (!currentBidValue) return;
-      socket.emit('game-place-bid', { roomId: getRoomId(), bidAmount: Number(currentBidValue) });
+      if (!latestState || !latestState.auction) return closeBidModal();
+      const amount = Number(currentBidValue);
+      const minBid = latestState.auction.minNextBid || 500000;
+      if (!amount || amount < minBid) return showGameToast(`Bid must be at least $${minBid.toLocaleString('en-US')}.`);
+      if (amount % 500000 !== 0) return showGameToast("Bids must be in $500,000 increments.");
+      if (amount > myPrivateState.cash) return showGameToast("You don't have enough cash for that bid!");
+      socket.emit('game-place-bid', { roomId: getRoomId(), bidAmount: amount });
       closeBidModal();
     }
 
-    // PRIVATE HAND RENDERING
+    // PRIVATE PORTFOLIO RENDERING (APOSTROPHE-SAFE)
     function renderPrivatePortfolio() {
       const container = document.querySelector('#gameSubArtwork .portfolio-grid');
       if (!myPrivateState.portfolio.length) {
         container.innerHTML = `<p style="color:#888;">You do not own any paintings yet.</p>`;
         return;
       }
-      container.innerHTML = myPrivateState.portfolio.map(art => {
-        const chips = art.values.map(v =>
-          `<span class="val-chip ${v.isForgery ? 'forgery' : ''}">${v.label}</span>`
+      container.innerHTML = '';
+      myPrivateState.portfolio.forEach(art => {
+        const wrap = document.createElement('div');
+        wrap.className = 'portfolio-card-wrap';
+        const title = art.title || 'Masterpiece';
+        const details = `${art.artist || ''}${art.year ? ' • ' + art.year : ''}`;
+        const chips = (art.values || []).map(v =>
+          `<span class="val-chip ${v.isForgery ? 'forgery' : ''}">${escapeHtml(v.label)}</span>`
         ).join('');
         const totalText = art.hasForgery
           ? `<span style="color:#ff3b30;">$0 (FORGERY!)</span>`
-          : `<span style="color:#30d158;">$${art.total.toLocaleString()}</span>`;
-        return `
-          <div class="portfolio-card-wrap">
-            <img src="${art.imageUrl}" onerror="this.src='${FALLBACK_ART}'"
-                 onclick="zoomGameArt('${art.imageUrl}', '${art.title.replace(/'/g, "\\'")}', '${art.artist.replace(/'/g, "\\'")} • ${art.year}')">
-            <div style="font-size:12px; font-weight:bold; margin-top:6px; color:#ffd60a;">${art.title}</div>
-            <div style="font-size:11px; color:#aaa;">${art.artist}</div>
-            <div class="secret-values-strip">${chips}</div>
-            <div style="font-size:12px; font-weight:900; margin-top:6px;">True Value: ${totalText}</div>
-          </div>
+          : `<span style="color:#30d158;">$${Number(art.total || 0).toLocaleString()}</span>`;
+
+        wrap.innerHTML = `
+          <img src="${art.imageUrl || FALLBACK_ART}" onerror="this.src='${FALLBACK_ART}'" alt="${escapeHtml(title)}">
+          <div style="font-size:12px; font-weight:bold; margin-top:6px; color:#ffd60a;">${escapeHtml(title)}</div>
+          <div style="font-size:11px; color:#aaa;">${escapeHtml(art.artist || '')}</div>
+          <div class="secret-values-strip">${chips}</div>
+          <div style="font-size:12px; font-weight:900; margin-top:6px;">True Value: ${totalText}</div>
         `;
-      }).join('');
+        wrap.querySelector('img').addEventListener('click', () => zoomGameArt(art.imageUrl, title, details));
+        container.appendChild(wrap);
+      });
+    }
+
+    function renderBottomArtworkStrip() {
+      const row = document.getElementById('bottomArtRow');
+      const countEl = document.getElementById('bottomArtCount');
+      if (!row) return;
+
+      const items = (myPrivateState && Array.isArray(myPrivateState.portfolio)) ? myPrivateState.portfolio : [];
+      if (countEl) countEl.innerText = items.length === 1 ? '1 Painting' : `${items.length} Paintings`;
+
+      if (!items.length) {
+        row.innerHTML = '<span style="color:#666; font-size:12px; font-style:italic;">Your acquired paintings will line up here...</span>';
+        return;
+      }
+
+      row.innerHTML = '';
+      items.forEach(art => {
+        const card = document.createElement('div');
+        card.className = 'bottom-art-card';
+        const title = art.title || 'Masterpiece';
+        const details = `${art.artist || ''}${art.year ? ' • ' + art.year : ''}`;
+        card.addEventListener('click', () => zoomGameArt(art.imageUrl, title, details));
+
+        const valHtml = art.hasForgery
+          ? '<div class="bottom-art-val" style="color:#ff3b30;">$0 (FORGERY)</div>'
+          : `<div class="bottom-art-val" style="color:#30d158;">$${Number(art.total || 0).toLocaleString()}</div>`;
+
+        card.innerHTML = `
+          <img src="${art.imageUrl || FALLBACK_ART}" onerror="this.src='${FALLBACK_ART}'" alt="${escapeHtml(title)}">
+          <div class="bottom-art-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
+          ${valHtml}
+        `;
+        row.appendChild(card);
+      });
     }
 
     socket.on('game-private-state', (priv) => {
+      const wasGameOver = latestState && latestState.phase === 'game_over';
       myPrivateState = priv;
-      renderPrivateMoney();
-      if (document.getElementById('gameSubArtwork').style.display === 'block') {
-        renderPrivatePortfolio();
+      if (priv.isNewGame || (wasGameOver && priv.cash === 15000000)) {
+        resetStartingWallet(priv.cash);
+      } else {
+        renderPrivateMoney();
       }
+      renderBottomArtworkStrip();
+      if (document.getElementById('gameSubArtwork').style.display === 'block') renderPrivatePortfolio();
     });
 
     socket.on('game-error', ({ message }) => showGameToast(message, false));
@@ -1516,6 +1883,12 @@
       latestState = state;
       clearInterval(auctionCountdownInterval);
 
+      const isAuctionPhase = (state.phase === 'auction_preview' || state.phase === 'bank_auction' || state.phase === 'private_auction');
+      if (!isAuctionPhase) {
+        lastPreviewedAuctionKey = null;
+        if (isAuctionPreviewFullscreen) closeArtFullscreen();
+      }
+
       if (state.players) {
         gamePlayers = state.players;
         drawTokens(gamePlayers);
@@ -1524,7 +1897,6 @@
 
       const consoleEl = document.getElementById('centerConsole');
       const isMyTurn = (state.activePlayerId === socket.id);
-
       document.getElementById('btnRollDice').disabled = !(state.phase === 'turn_start' && isMyTurn);
 
       document.querySelectorAll('.corner-video').forEach(cv => cv.classList.remove('active-turn'));
@@ -1542,7 +1914,7 @@
       if (state.phase === 'turn_start') {
         consoleEl.innerHTML = `
           <div style="font-size:11px; color:#aaa;">Gallery Left: ${state.deckCount} Paintings</div>
-          <h2 style="margin:6px 0; font-size:20px;">${state.activePlayerName}'S TURN</h2>
+          <h2 style="margin:6px 0; font-size:20px;">${escapeHtml(state.activePlayerName)}'S TURN</h2>
           <p style="font-size:12px; margin:0; color:${isMyTurn ? '#30d158' : '#ccc'};">
             ${isMyTurn ? 'Click Roll Dice below!' : 'Waiting for roll...'}
           </p>
@@ -1555,30 +1927,30 @@
         `;
         setTimeout(() => {
           if (latestState && latestState.phase === 'dice_animating') {
-            consoleEl.innerHTML = `<h1 style="font-size:68px; margin:0; color:#ffd60a;">${state.lastRoll}</h1><p style="margin:0; font-size:13px;">${state.activePlayerName} rolled ${state.lastRoll}!</p>`;
+            consoleEl.innerHTML = `<h1 style="font-size:68px; margin:0; color:#ffd60a;">${state.lastRoll}</h1><p style="margin:0; font-size:13px;">${escapeHtml(state.activePlayerName)} rolled ${state.lastRoll}!</p>`;
           }
-        }, 1400);
+        }, 1200);
       }
       else if (state.phase === 'turn_notice') {
         consoleEl.innerHTML = `
           <h2 style="font-size:15px; color:#30d158;">Update</h2>
-          <p style="font-size:13px; margin:4px 0;">${state.message}</p>
+          <p style="font-size:13px; margin:4px 0;">${escapeHtml(state.message)}</p>
         `;
       }
       else if (state.phase === 'direct_buy' && state.pendingAction) {
         const { artwork, price, canAfford } = state.pendingAction;
         consoleEl.innerHTML = `
           <h2 style="font-size:13px; margin:0;">Buy for $${price.toLocaleString()}?</h2>
-          <img class="console-art-thumb" src="${artwork.imageUrl}" onerror="this.src='${FALLBACK_ART}'"
-               onclick="zoomGameArt('${artwork.imageUrl}', '${artwork.title.replace(/'/g, "\\'")}', '${artwork.artist.replace(/'/g, "\\'")}')">
-          <div style="font-size:11px; color:#ddd;">${artwork.title}</div>
+          <img class="console-art-thumb" id="directBuyThumb" src="${artwork.imageUrl || FALLBACK_ART}" onerror="this.src='${FALLBACK_ART}'">
+          <div style="font-size:11px; color:#ddd;">${escapeHtml(artwork.title)}</div>
           ${isMyTurn ? `
             <div class="console-btn-row">
               <button class="btn-game-action" onclick="sendDirectBuy(true)" ${canAfford ? '' : 'disabled'}>Buy ($${(price/1000000).toFixed(1)}M)</button>
               <button class="btn-game-action danger" onclick="sendDirectBuy(false)">Pass</button>
             </div>
-          ` : `<p style="font-size:11px; color:#aaa;">Waiting for ${state.activePlayerName}...</p>`}
+          ` : `<p style="font-size:11px; color:#aaa;">Waiting for ${escapeHtml(state.activePlayerName)}...</p>`}
         `;
+        document.getElementById('directBuyThumb').addEventListener('click', () => zoomGameArt(artwork.imageUrl, artwork.title, artwork.artist));
       }
       else if (state.phase === 'collect_choice' && state.pendingAction) {
         consoleEl.innerHTML = `
@@ -1588,82 +1960,141 @@
               <button class="btn-game-action" onclick="sendCollectChoice('cash')">Take $3,000,000</button>
               <button class="btn-game-action gold" onclick="sendCollectChoice('value')" ${state.pendingAction.canTakeValue ? '' : 'disabled'}>Take Value Card</button>
             </div>
-          ` : `<p style="font-size:12px; color:#aaa;">${state.activePlayerName} is choosing...</p>`}
+          ` : `<p style="font-size:12px; color:#aaa;">${escapeHtml(state.activePlayerName)} is choosing...</p>`}
         `;
       }
       else if (state.phase === 'assign_value' && state.pendingAction) {
         if (isMyTurn) {
           const btns = state.pendingAction.artworks.map(a =>
-            `<button class="btn-game-action gold" style="font-size:11px;" onclick="sendCollectChoice('value', '${a.id}')">${a.title} (${a.valueCardCount})</button>`
+            `<button class="btn-game-action gold" style="font-size:11px;" onclick="sendCollectChoice('value', '${a.id}')">${escapeHtml(a.title)} (${a.valueCardCount})</button>`
           ).join('');
           consoleEl.innerHTML = `<h2 style="font-size:13px;">Attach Value Card To:</h2><div class="console-btn-row">${btns}</div>`;
         } else {
-          consoleEl.innerHTML = `<h2 style="font-size:14px;">Secret Appraisal</h2><p style="font-size:12px;">${state.activePlayerName} is stacking a Value Card...</p>`;
+          consoleEl.innerHTML = `<h2 style="font-size:14px;">Secret Appraisal</h2><p style="font-size:12px;">${escapeHtml(state.activePlayerName)} is stacking a Value Card...</p>`;
         }
       }
       else if (state.phase === 'private_select' && state.pendingAction) {
         const pa = state.pendingAction;
-        const amSelector = (socket.id === pa.selectorId);
-        if (amSelector) {
+        if (socket.id === pa.selectorId) {
           const btns = pa.sellerArtworks.map(a =>
-            `<button class="btn-game-action gold" style="font-size:11px;" onclick="sendPrivateSelect('${a.id}')">${a.title} (${a.valueCardCount} cards)</button>`
+            `<button class="btn-game-action gold" style="font-size:11px;" onclick="sendPrivateSelect('${a.id}')">${escapeHtml(a.title)} (${a.valueCardCount} cards)</button>`
           ).join('');
-          consoleEl.innerHTML = `<h2 style="font-size:13px;">Pick ${pa.sellerName}'s Painting to Auction:</h2><div class="console-btn-row">${btns}</div>`;
+          consoleEl.innerHTML = `<h2 style="font-size:13px;">Pick ${escapeHtml(pa.sellerName)}'s Painting to Auction:</h2><div class="console-btn-row">${btns}</div>`;
         } else {
-          consoleEl.innerHTML = `<h2 style="font-size:14px;">Private Auction</h2><p style="font-size:12px;">${pa.selectorName} is picking which of ${pa.sellerName}'s paintings goes on the block...</p>`;
+          consoleEl.innerHTML = `<h2 style="font-size:14px;">Private Auction</h2><p style="font-size:12px;">${escapeHtml(pa.selectorName)} is picking which of ${escapeHtml(pa.sellerName)}'s paintings goes on the block...</p>`;
         }
       }
-      else if ((state.phase === 'bank_auction' || state.phase === 'private_auction') && state.auction) {
+      else if (isAuctionPhase && state.auction) {
         showSubView('board');
         const auc = state.auction;
-        const isSeller = (auc.type === 'private' && socket.id === auc.sellerId);
-        const isLeader = (socket.id === auc.highestBidderId);
-        const hasPassed = auc.passedIds.includes(socket.id);
-        const canQuickBid = !isSeller && !isLeader && (myPrivateState.cash >= auc.minNextBid);
+        const previewEnd = (state.phase === 'auction_preview')
+          ? (auc.previewEndsAt || auc.endsAt || (Date.now() + 8000))
+          : (auc.previewEndsAt || 0);
+        const inPreview = (state.phase === 'auction_preview') || (previewEnd > Date.now());
 
-        consoleEl.innerHTML = `
-          <div style="display:flex; gap:6px; align-items:center;">
-            <span style="font-size:11px; font-weight:900; color:#ffd60a;">${auc.type === 'bank' ? 'BANK AUCTION' : 'PRIVATE AUCTION'}</span>
-            <span id="auctionTimerPill" class="auction-timer-pill">12s</span>
-          </div>
-          <img class="console-art-thumb" src="${auc.artwork.imageUrl}" onerror="this.src='${FALLBACK_ART}'"
-               onclick="zoomGameArt('${auc.artwork.imageUrl}', '${auc.artwork.title.replace(/'/g, "\\'")}', '${auc.artwork.artist.replace(/'/g, "\\'")}')">
-          <div style="font-size:11px; font-weight:bold; color:#fff;">${auc.artwork.title}</div>
-          <div style="font-size:12px; color:#30d158; font-weight:900;">
-            ${auc.currentBid > 0 ? `$${auc.currentBid.toLocaleString()} (${auc.highestBidderName})` : 'Opening Bid: $500,000'}
-          </div>
-          ${isSeller
-            ? `<div style="font-size:11px; color:#aaa;">You are the auctioneer (cannot bid).</div>`
-            : `<div class="console-btn-row">
-                 <button class="btn-game-action gold" onclick="quickBid(${auc.minNextBid})" ${canQuickBid ? '' : 'disabled'}>
-                   Bid $${(auc.minNextBid/1000000).toFixed(1)}M
-                 </button>
-                 <button class="btn-game-action danger" onclick="passAuction()" ${(isLeader || hasPassed) ? 'disabled' : ''}>
-                   ${hasPassed ? 'Passed' : 'Pass'}
-                 </button>
-               </div>`
-          }
-        `;
+        const renderLiveAuctionConsole = () => {
+          if (isAuctionPreviewFullscreen) closeArtFullscreen();
+          const isSeller = (auc.type === 'private' && socket.id === auc.sellerId);
+          const isLeader = (socket.id === auc.highestBidderId);
+          const hasPassed = (auc.passedIds || []).includes(socket.id);
+          const canQuickBid = !isSeller && !isLeader && !hasPassed && (myPrivateState.cash >= auc.minNextBid);
 
-        const updateTimer = () => {
-          const pill = document.getElementById('auctionTimerPill');
-          if (!pill) return;
-          const secs = Math.max(0, Math.ceil((auc.endsAt - Date.now()) / 1000));
-          pill.innerText = `${secs}s`;
+          consoleEl.innerHTML = `
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span style="font-size:11px; font-weight:900; color:#ffd60a;">${auc.type === 'bank' ? 'BANK AUCTION' : 'PRIVATE AUCTION'}</span>
+              <span id="auctionTimerPill" class="auction-timer-pill">20s</span>
+            </div>
+            <img class="console-art-thumb" id="auctionThumb" src="${auc.artwork.imageUrl || FALLBACK_ART}" onerror="this.src='${FALLBACK_ART}'">
+            <div style="font-size:11px; font-weight:bold; color:#fff;">${escapeHtml(auc.artwork.title)}</div>
+            <div style="font-size:12px; color:#30d158; font-weight:900;">
+              ${auc.currentBid > 0 ? `$${auc.currentBid.toLocaleString()} (${escapeHtml(auc.highestBidderName)})` : 'Opening Bid: $500,000'}
+            </div>
+            ${isSeller
+              ? `<div style="font-size:11px; color:#aaa;">You are the auctioneer (cannot bid).</div>`
+              : `<div class="console-btn-row">
+                   <button class="btn-game-action gold" onclick="quickBid(${auc.minNextBid})" ${canQuickBid ? '' : 'disabled'}>
+                     Bid $${(auc.minNextBid/1000000).toFixed(1)}M
+                   </button>
+                   <button class="btn-game-action" onclick="openBidModal()" ${canQuickBid ? '' : 'disabled'}>
+                     Custom Bid
+                   </button>
+                   <button class="btn-game-action danger" onclick="passAuction()" ${(isLeader || hasPassed) ? 'disabled' : ''}>
+                     ${hasPassed ? 'Passed' : 'Pass'}
+                   </button>
+                 </div>`
+            }
+          `;
+          document.getElementById('auctionThumb').addEventListener('click', () => zoomGameArt(auc.artwork.imageUrl, auc.artwork.title, auc.artwork.artist));
+
+          const updateTimer = () => {
+            const pill = document.getElementById('auctionTimerPill');
+            if (!pill) return;
+            const secs = Math.max(0, Math.ceil((auc.endsAt - Date.now()) / 1000));
+            pill.innerText = `${secs}s`;
+          };
+          updateTimer();
+          clearInterval(auctionCountdownInterval);
+          auctionCountdownInterval = setInterval(updateTimer, 250);
         };
-        updateTimer();
-        auctionCountdownInterval = setInterval(updateTimer, 300);
+
+        if (inPreview) {
+          const initSecs = Math.max(1, Math.ceil((previewEnd - Date.now()) / 1000));
+          const previewKey = `${auc.type}-${auc.artwork.id || auc.artwork.title}-${previewEnd}`;
+
+          consoleEl.innerHTML = `
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span style="font-size:11px; font-weight:900; color:#ffd60a;">${auc.type === 'bank' ? 'BANK AUCTION' : 'PRIVATE AUCTION'} PREVIEW</span>
+              <span id="auctionTimerPill" class="auction-timer-pill">${initSecs}s</span>
+            </div>
+            <img class="console-art-thumb" id="previewThumb" src="${auc.artwork.imageUrl || FALLBACK_ART}" onerror="this.src='${FALLBACK_ART}'">
+            <div style="font-size:11px; font-weight:bold; color:#fff;">${escapeHtml(auc.artwork.title)}</div>
+            <div style="font-size:11px; color:#ffd60a; font-weight:bold;">
+              Viewing painting — bidding starts in <span id="auctionPreviewInlineSecs">${initSecs}</span>s
+            </div>
+          `;
+          document.getElementById('previewThumb').addEventListener('click', () => zoomGameArt(auc.artwork.imageUrl, auc.artwork.title, auc.artwork.artist));
+
+          if (lastPreviewedAuctionKey !== previewKey) {
+            lastPreviewedAuctionKey = previewKey;
+            openAuctionPreviewFullscreen(auc, initSecs);
+          }
+
+          const updatePreviewTimer = () => {
+            const remainingMs = previewEnd - Date.now();
+            const secs = Math.max(0, Math.ceil(remainingMs / 1000));
+            const pill = document.getElementById('auctionTimerPill');
+            if (pill) pill.innerText = `${secs}s`;
+            const inlineSecs = document.getElementById('auctionPreviewInlineSecs');
+            if (inlineSecs) inlineSecs.innerText = `${secs}`;
+            if (isAuctionPreviewFullscreen) {
+              const banner = document.getElementById('artFsAuctionBanner');
+              if (banner) {
+                const label = auc.type === 'private' ? 'PRIVATE AUCTION PREVIEW' : 'BANK AUCTION PREVIEW';
+                banner.innerText = `🎨 ${label} — Bidding starts in ${secs}s`;
+              }
+            }
+            if (remainingMs <= 0) {
+              clearInterval(auctionCountdownInterval);
+              if (isAuctionPreviewFullscreen) closeArtFullscreen();
+              if (state.phase === 'bank_auction' || state.phase === 'private_auction') renderLiveAuctionConsole();
+            }
+          };
+          updatePreviewTimer();
+          auctionCountdownInterval = setInterval(updatePreviewTimer, 250);
+        } else {
+          renderLiveAuctionConsole();
+        }
       }
       else if (state.phase === 'game_over' && state.leaderboard) {
         const winner = state.leaderboard[0];
         const rows = state.leaderboard.map((p, i) =>
           `<div style="font-size:12px; margin:3px 0;">
-            ${i === 0 ? '🏆 ' : `${i + 1}. `}<b>${p.name}</b>: $${p.netWorth.toLocaleString()}
+            ${i === 0 ? '🏆 ' : `${i + 1}. `}<b>${escapeHtml(p.name)}</b>: $${p.netWorth.toLocaleString()}
             <span style="color:#aaa; font-size:10px;">(Cash $${(p.cash/1000000).toFixed(1)}M + Art $${(p.portfolioValue/1000000).toFixed(1)}M)</span>
           </div>`
         ).join('');
         consoleEl.innerHTML = `
-          <h2 style="font-size:16px; color:#ffd60a;">${winner.name} Wins!</h2>
+          <h2 style="font-size:16px; color:#ffd60a;">${escapeHtml(winner.name)} Wins!</h2>
           <div style="text-align:left; max-height:110px; overflow-y:auto;">${rows}</div>
           <button class="btn-game-action gold" onclick="pickGenre()">Play Again</button>
         `;
@@ -1671,23 +2102,129 @@
     });
 
     // ==========================================
-    // WEBRTC SIGNALING CORE 
+    // VIDEO CALLING & WEBRTC SIGNALING
     // ==========================================
+    function sendInvite() {
+      const name = callerNameInput.value.trim() || 'Someone';
+      const currentRoom = roomIdInput.value.trim() || 'room1';
+      const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(currentRoom)}`;
+      const isEmail = document.getElementById('phoneInviteToggle').checked;
+
+      if (isEmail) {
+        const subject = `ZeroPhone Video Call Invitation from ${name}`;
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const emailBody = `Hello!\n\n${name} is hoping to Video Call with you @ ${timeStr}.\n\nPress here to join directly:\n${inviteUrl}\n\nSee You Soon,\n${name}`;
+        window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
+      } else {
+        const smsMessage = `Knock, Knock!\n\n${name} would like to have a video call with you. Press here to join: ${inviteUrl}`;
+        window.location.href = `sms:?&body=${encodeURIComponent(smsMessage)}`;
+      }
+    }
+
+    socket.on('connect', () => {
+      statusDiv.innerText = "Connected to Server";
+      statusDiv.style.color = "#30d158";
+    });
+
+    socket.on('connect_error', () => {
+      statusDiv.innerText = "Waking up server (please wait)...";
+      statusDiv.style.color = "#ff9500";
+    });
+
+    async function applyVideoProfile(pc, profile) {
+      if (!pc) return;
+      const videoSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+      if (!videoSender) return;
+
+      const params = videoSender.getParameters();
+      if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+
+      if (profile === 'snapshot') {
+        params.encodings[0].maxFramerate = 1;
+        params.encodings[0].maxBitrate = 40000;
+        params.encodings[0].scaleResolutionDownBy = 2;
+      } else {
+        delete params.encodings[0].maxFramerate;
+        delete params.encodings[0].maxBitrate;
+        params.encodings[0].scaleResolutionDownBy = 1;
+      }
+
+      try { await videoSender.setParameters(params); } catch (e) {}
+    }
+
+    async function toggleSnapshotMode() {
+      snapshotModeActive = !snapshotModeActive;
+      const btn = document.getElementById('toggleSnapshotBtn');
+
+      if (snapshotModeActive) {
+        btn.classList.add('warning');
+        statusDiv.innerText = "🐢 Snapshot Mode Enabled (Saving Data/Network)";
+        statusDiv.style.color = "#ff9500";
+      } else {
+        btn.classList.remove('warning');
+        statusDiv.innerText = "Live Connected!";
+        statusDiv.style.color = "#30d158";
+      }
+
+      for (let id in peerConnections) {
+        const pc = peerConnections[id];
+        await applyVideoProfile(pc, snapshotModeActive ? 'snapshot' : 'normal');
+        if (pc.controlChannel && pc.controlChannel.readyState === 'open') {
+          pc.controlChannel.send(JSON.stringify({ type: snapshotModeActive ? 'request-snapshot' : 'request-normal' }));
+        }
+      }
+    }
+
+    function startNetworkMonitor() {
+      if (networkMonitorInterval) clearInterval(networkMonitorInterval);
+      networkMonitorInterval = setInterval(async () => {
+        if (snapshotModeActive || Object.keys(peerConnections).length === 0) return;
+        let badNetworkDetected = false;
+        for (let id in peerConnections) {
+          try {
+            const stats = await peerConnections[id].getStats();
+            stats.forEach(report => {
+              if (report.type === 'candidate-pair' && report.state === 'succeeded' && report.currentRoundTripTime > 0.8) {
+                badNetworkDetected = true;
+              }
+              if (report.type === 'inbound-rtp' && report.kind === 'video') {
+                const lost = report.packetsLost || 0;
+                const received = report.packetsReceived || 0;
+                if (lost > 50 && (lost / (received + lost)) > 0.1) badNetworkDetected = true;
+              }
+            });
+          } catch (e) {}
+        }
+        if (badNetworkDetected) toggleSnapshotMode();
+      }, 5000);
+    }
+
+    function stopNetworkMonitor() {
+      if (networkMonitorInterval) { clearInterval(networkMonitorInterval); networkMonitorInterval = null; }
+    }
+
     async function startCall() {
       const roomId = roomIdInput.value.trim();
       if (!roomId) return alert("Please enter a room name");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return alert("Camera and microphone access require HTTPS or localhost.");
+      }
 
+      await loadIceServers();
       const mediaConfigs = [{ audio: true, video: true }, { audio: true, video: { facingMode: 'user' } }];
       localStream = null;
       for (const config of mediaConfigs) {
-        try { localStream = await navigator.mediaDevices.getUserMedia(config); if (localStream) break; } catch (e) { }
+        try {
+          localStream = await navigator.mediaDevices.getUserMedia(config);
+          if (localStream) break;
+        } catch (e) {}
       }
 
-      if (!localStream) return alert("Unable to access camera or microphone.");
+      if (!localStream) return alert("Unable to access camera or microphone. Please check browser permissions.");
 
       const localVid = document.getElementById('localVideo');
       localVid.srcObject = localStream;
-      localVid.play().catch(e => {});
+      try { await localVid.play(); } catch (err) {}
 
       document.getElementById('videoStreamView').style.display = 'grid';
       document.getElementById('inCallControls').style.display = 'flex';
@@ -1696,6 +2233,7 @@
       updateGridLayout();
       socket.emit('join-room', roomId);
       statusDiv.innerText = `Joined room: ${roomId}. Waiting for peers...`;
+      startNetworkMonitor();
     }
 
     function toggleAudio() {
@@ -1721,29 +2259,58 @@
     }
 
     function hangUpCall() {
+      stopNetworkMonitor();
+      snapshotModeActive = false;
+      document.getElementById('toggleSnapshotBtn').classList.remove('warning');
+
       if (localStream) {
-        localStream.getTracks().forEach(t => t.stop());
+        localStream.getTracks().forEach(track => track.stop());
         localStream = null;
       }
+
       Object.keys(peerConnections).forEach(id => {
         if (peerConnections[id]) peerConnections[id].close();
       });
       peerConnections = {};
-      document.getElementById('videoStreamView').style.display = 'none';
-      document.getElementById('inCallControls').style.display = 'none';
-      document.getElementById('webphoneMainSection').style.display = 'block';
+
+      document.querySelectorAll('#corner1 .video-card, #corner2 .video-card, #corner3 .video-card, #corner4 .video-card, #selectVideoRow .video-card, #lobbyVideoRow .video-card')
+        .forEach(card => card.remove());
+
+      const grid = document.getElementById('videoStreamView');
+      grid.innerHTML = `
+        <div class="video-card">
+          <h3 style="margin: 0 0 8px 0; font-size: 14px;">Local Stream (You)</h3>
+          <video id="localVideo" autoplay playsinline muted></video>
+        </div>
+      `;
+
       statusDiv.innerText = "Call ended.";
       statusDiv.style.color = "#ff3b30";
+      document.getElementById('inCallControls').style.display = 'none';
+      document.getElementById('videoStreamView').style.display = 'none';
+      document.getElementById('mainHeader').style.display = 'flex';
+      document.getElementById('webphoneMainSection').style.display = 'block';
+
+      isAudioMuted = false;
+      isVideoMuted = false;
+      document.getElementById('toggleMicBtn').innerHTML = "🎙️";
+      document.getElementById('toggleMicBtn').classList.remove('muted');
+      document.getElementById('toggleCamBtn').innerHTML = "📹";
+      document.getElementById('toggleCamBtn').classList.remove('muted');
+
+      updateGridLayout();
     }
 
     socket.on('user-joined', async ({ socketId }) => {
+      statusDiv.innerText = "Peer joining... Connecting media!";
       const pc = createPeerConnection(socketId);
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      socket.emit('offer', { offer, targetId: socketId, isAudioOnly: false });
+      socket.emit('offer', { offer, targetId: socketId });
     });
 
     socket.on('offer', async ({ offer, senderId }) => {
+      statusDiv.innerText = "Connecting media stream...";
       const pc = createPeerConnection(senderId);
       await pc.setRemoteDescription(new RTCSessionDescription(offer));
       const answer = await pc.createAnswer();
@@ -1752,24 +2319,58 @@
     });
 
     socket.on('answer', async ({ answer, senderId }) => {
-      if (peerConnections[senderId]) await peerConnections[senderId].setRemoteDescription(new RTCSessionDescription(answer));
+      statusDiv.innerText = snapshotModeActive ? "🐢 Snapshot Mode Enabled" : "Live Connected!";
+      statusDiv.style.color = snapshotModeActive ? "#ff9500" : "#30d158";
+      if (peerConnections[senderId]) {
+        await peerConnections[senderId].setRemoteDescription(new RTCSessionDescription(answer));
+      }
     });
 
     socket.on('ice-candidate', async ({ candidate, senderId }) => {
-      if (peerConnections[senderId]) await peerConnections[senderId].addIceCandidate(new RTCIceCandidate(candidate));
+      if (peerConnections[senderId]) {
+        await peerConnections[senderId].addIceCandidate(new RTCIceCandidate(candidate));
+      }
     });
 
     socket.on('user-disconnected', ({ socketId }) => {
-      if (peerConnections[socketId]) { peerConnections[socketId].close(); delete peerConnections[socketId]; }
+      if (peerConnections[socketId]) {
+        peerConnections[socketId].close();
+        delete peerConnections[socketId];
+      }
       const remoteCard = document.getElementById(`card-${socketId}`);
       if (remoteCard) remoteCard.remove();
+
+      const count = Object.keys(peerConnections).length;
+      statusDiv.innerText = count > 0 ? `Connected with ${count} peer(s)` : "Waiting for peers...";
       updateGridLayout();
     });
 
+    async function handleDataChannelMessage(event, senderId) {
+      try {
+        const msg = JSON.parse(event.data);
+        const pc = peerConnections[senderId];
+        if (!pc) return;
+        if (msg.type === 'request-snapshot') await applyVideoProfile(pc, 'snapshot');
+        else if (msg.type === 'request-normal') await applyVideoProfile(pc, 'normal');
+      } catch (err) {}
+    }
+
     function createPeerConnection(targetSocketId) {
       if (peerConnections[targetSocketId]) return peerConnections[targetSocketId];
+
       const pc = new RTCPeerConnection(rtcConfig);
       peerConnections[targetSocketId] = pc;
+
+      const dc = pc.createDataChannel('bandwidth-control', { negotiated: true, id: 1 });
+      pc.controlChannel = dc;
+      dc.onopen = () => {
+        if (snapshotModeActive) {
+          dc.send(JSON.stringify({ type: 'request-snapshot' }));
+          applyVideoProfile(pc, 'snapshot');
+        }
+      };
+      dc.onmessage = (e) => handleDataChannelMessage(e, targetSocketId);
+
       if (localStream) localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
 
       pc.ontrack = (event) => {
@@ -1778,9 +2379,11 @@
           remoteCard = document.createElement('div');
           remoteCard.className = 'video-card';
           remoteCard.id = `card-${targetSocketId}`;
-          remoteCard.innerHTML = `<h3 style="margin: 0 0 8px 0; font-size: 14px;">Peer Stream</h3><video id="video-${targetSocketId}" autoplay playsinline></video>`;
+          remoteCard.innerHTML = `
+            <h3 style="margin: 0 0 8px 0; font-size: 14px;">Peer Stream</h3>
+            <video id="video-${targetSocketId}" autoplay playsinline></video>
+          `;
 
-          // Place straight into the active game view only if the Game tab is currently active
           const gameTabActive = document.getElementById('tab-game').classList.contains('active');
           const boardActive = gameTabActive && document.getElementById('gamePhaseBoard').classList.contains('active');
           const selectActive = gameTabActive && document.getElementById('gamePhaseSelect').classList.contains('active');
@@ -1797,15 +2400,22 @@
           } else {
             document.getElementById('videoStreamView').appendChild(remoteCard);
           }
+
           updateGridLayout();
           syncAllPlayerBadges();
         }
         const videoEl = document.getElementById(`video-${targetSocketId}`);
         videoEl.srcObject = event.streams[0];
-        videoEl.play().catch(e => {});
+        videoEl.play().catch(() => {});
+        statusDiv.innerText = snapshotModeActive ? "🐢 Snapshot Mode Enabled" : "Live Connected!";
       };
 
-      pc.onicecandidate = (event) => { if (event.candidate) socket.emit('ice-candidate', { candidate: event.candidate, targetId: targetSocketId }); };
+      pc.onicecandidate = (event) => {
+        if (event.candidate) {
+          socket.emit('ice-candidate', { candidate: event.candidate, targetId: targetSocketId });
+        }
+      };
+
       return pc;
     }
   </script>

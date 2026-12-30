@@ -144,13 +144,40 @@ app.get('/stats', (req, res) => {
 // ==========================================
 const gameRooms = {};
 
+// 30-Space clockwise layout matching picture-this-board.jpeg
+// Breakdown: 11 Bank Auction, 3 Private Auction, 7 Direct Purchase,
+//            5 Collect $3M/Value, 4 Inherit a Painting
 const BOARD_SPACES = [
-  "Inherit a Painting", "Bank Auction", "Collect $3,000,000 OR a Value Card", "May Buy a Painting for $1,500,000", "Private Auction",
-  "Bank Auction", "Bank Auction", "Inherit a Painting", "Collect $3,000,000 OR a Value Card", "May Buy a Painting for $2,000,000",
-  "Bank Auction", "May Buy a Painting for $1,500,000", "Bank Auction", "May Buy a Painting for $2,500,000", "Private Auction",
-  "Collect $3,000,000 OR a Value Card", "Bank Auction", "Inherit a Painting", "Bank Auction", "Bank Auction",
-  "Collect $3,000,000 OR a Value Card", "May Buy a Painting for $1,500,000", "Inherit a Painting", "Bank Auction", "Private Auction",
-  "May Buy a Painting for $2,000,000", "Collect $3,000,000 OR a Value Card", "Bank Auction", "May Buy a Painting for $2,500,000", "Bank Auction"
+  "Bank Auction",                            // Space 1 (Start)
+  "May Buy a Painting for $1,500,000",       // Space 2
+  "Bank Auction",                            // Space 3
+  "Collect $3,000,000 OR a Value Card",      // Space 4
+  "Private Auction",                         // Space 5
+  "Bank Auction",                            // Space 6
+  "Inherit a Painting",                      // Space 7
+  "May Buy a Painting for $2,000,000",       // Space 8
+  "Bank Auction",                            // Space 9
+  "Collect $3,000,000 OR a Value Card",      // Space 10
+  "Private Auction",                         // Space 11
+  "Bank Auction",                            // Space 12
+  "May Buy a Painting for $2,500,000",       // Space 13
+  "Inherit a Painting",                      // Space 14
+  "Bank Auction",                            // Space 15
+  "May Buy a Painting for $1,500,000",       // Space 16
+  "Bank Auction",                            // Space 17
+  "Collect $3,000,000 OR a Value Card",      // Space 18
+  "Private Auction",                         // Space 19
+  "Bank Auction",                            // Space 20
+  "May Buy a Painting for $2,000,000",       // Space 21
+  "Inherit a Painting",                      // Space 22
+  "Bank Auction",                            // Space 23
+  "Collect $3,000,000 OR a Value Card",      // Space 24
+  "May Buy a Painting for $2,500,000",       // Space 25
+  "Bank Auction",                            // Space 26
+  "Inherit a Painting",                      // Space 27
+  "Bank Auction",                            // Space 28
+  "Collect $3,000,000 OR a Value Card",      // Space 29
+  "May Buy a Painting for $2,000,000"        // Space 30
 ];
 
 const FALLBACK_ART_IMAGE = "15FDDD6C-6205-4F68-8C6A-338AB0FA6C84_4_5005_c.jpeg";
@@ -348,7 +375,7 @@ function sanitizePublicPlayers(room, revealSecrets = false) {
   }));
 }
 
-function sendPrivateStates(room) {
+function sendPrivateStates(room, isNewGame = false) {
   for (const p of room.players) {
     const detailedPortfolio = p.portfolio.map(art => ({
       ...art,
@@ -359,12 +386,13 @@ function sendPrivateStates(room) {
       cash: p.cash,
       portfolio: detailedPortfolio,
       secretPortfolioTotal: portfolioTotal,
-      secretNetWorth: p.cash + portfolioTotal
+      secretNetWorth: p.cash + portfolioTotal,
+      isNewGame
     });
   }
 }
 
-function broadcastState(roomId, extra = {}) {
+function broadcastState(roomId, extra = {}, isNewGame = false) {
   const room = gameRooms[roomId];
   if (!room || room.players.length === 0) return;
   const active = room.players[room.turnIndex] || room.players[0];
@@ -404,7 +432,7 @@ function broadcastState(roomId, extra = {}) {
     pendingAction: room.pendingAction || null,
     ...extra
   });
-  sendPrivateStates(room);
+  sendPrivateStates(room, isNewGame);
 }
 
 function checkGameOverOrAdvance(roomId, message = "", delayMs = 2400) {
@@ -695,7 +723,7 @@ io.on('connection', (socket) => {
     }
 
     room.phase = 'turn_start';
-    broadcastState(roomId, { message: `Deck shuffled (${genre.toUpperCase()})! Starting paintings dealt.` });
+    broadcastState(roomId, { message: `Deck shuffled (${genre.toUpperCase()})! Starting paintings dealt.` }, true);
   });
 
   socket.on('game-roll-dice', ({ roomId }) => {
@@ -855,6 +883,17 @@ io.on('connection', (socket) => {
     } else {
       broadcastState(roomId);
     }
+  });
+
+  socket.on('game-reset', ({ roomId }) => {
+    const room = gameRooms[roomId];
+    if (room) {
+      clearTimeout(room.auctionTimer);
+      clearTimeout(room.previewTimer);
+      clearTimeout(room.advanceTimer);
+      delete gameRooms[roomId];
+    }
+    socket.to(roomId).emit('game-reset');
   });
 
   socket.on('disconnect', () => {
