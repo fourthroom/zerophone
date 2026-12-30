@@ -10,11 +10,11 @@
   <title>ZeroPhone Family — Encrypted Browser Video Calling</title>
   <meta name="description" content="ZeroPhone Family is a completely free, privacy-first browser video calling app. No downloads or accounts required.">
   <meta name="author" content="FourthRoom">
-  <link rel="canonical" href="https://fourthroom.org/family.html">
+  <link rel="canonical" href="https://fourthroom.org/familycall.html">
 
   <!-- OPEN GRAPH -->
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://fourthroom.org/family.html">
+  <meta property="og:url" content="https://fourthroom.org/familycall.html">
   <meta property="og:title" content="ZeroPhone Family — Encrypted Web Video Calling">
   <meta property="og:description" content="Instant, private video and voice calling right from your browser. No downloads or accounts required.">
   <meta property="og:image" content="https://fourthroom.org/family-icon.svg">
@@ -466,7 +466,7 @@
 
     #status {
       font-weight: bold;
-      color: #30d158;
+      color: #aaa;
       margin-bottom: 4px;
     }
 
@@ -676,7 +676,7 @@
       <button id="megaEnterBtn" class="btn-mega-enter">📹 Enter Video Call</button>
     </div>
 
-    <div id="status">Connected to Server</div>
+    <div id="status">Standby — Ready to Call</div>
 
     <div id="webphoneMainSection">
       <div class="webphone-simplified-card">
@@ -761,7 +761,8 @@
   <script>
     const SIGNALING_SERVER = "https://webrtc-signaling-do2l.onrender.com";
 
-    const socket = io(SIGNALING_SERVER);
+    // LAZY CONNECTION: Do NOT connect to Render on page load — only when joining a room
+    const socket = io(SIGNALING_SERVER, { autoConnect: false });
     let localStream = null;
     let peerConnections = {};
 
@@ -793,7 +794,7 @@
     const callerNameInput = document.getElementById('callerName');
     const statusDiv = document.getElementById('status');
 
-    // TURN BACKUP + STUN FALLBACK
+    // TURN BACKUP + STUN FALLBACK (only fetched when starting a call)
     let rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
     async function loadIceServers() {
@@ -808,6 +809,17 @@
       } catch (err) {
         console.warn("Using fallback STUN servers:", err);
       }
+    }
+
+    // Wake up Render & connect Socket.IO only on demand
+    function ensureSocketConnected() {
+      return new Promise((resolve) => {
+        if (socket.connected) return resolve();
+        statusDiv.innerText = "Waking up server (please wait)...";
+        statusDiv.style.color = "#ff9500";
+        socket.once('connect', () => resolve());
+        socket.connect();
+      });
     }
 
     // DYNAMIC GRID LAYOUT ADJUSTER (SQUARE FRAMES FOR 1, 2, 3, AND 4 PARTICIPANTS)
@@ -878,8 +890,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      loadIceServers();
-
+      // Intentionally NOT calling loadIceServers() here so Render stays asleep until a room is joined
       if (roomParam) {
         document.getElementById('mainHeader').style.display = 'none';
         document.getElementById('webphoneMainSection').style.display = 'none';
@@ -1411,7 +1422,7 @@
       }
     }
 
-    // START MULTI-PARTY VIDEO CALL
+    // START MULTI-PARTY VIDEO CALL (Wakes Render only now)
     async function startCall() {
       const roomId = roomIdInput.value.trim();
       if (!roomId) return alert("Please enter a room name");
@@ -1419,8 +1430,6 @@
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         return alert("Camera and microphone access require a secure connection (HTTPS) or localhost.");
       }
-
-      await loadIceServers();
 
       const mediaConfigs = [
         { audio: true, video: true },
@@ -1463,8 +1472,15 @@
 
       await refreshCameraCapabilities();
       updateGridLayout();
+
+      // Wake up Render and fetch TURN credentials + connect Socket.IO in parallel
+      statusDiv.innerText = "Waking up server (please wait)...";
+      statusDiv.style.color = "#ff9500";
+      await Promise.all([loadIceServers(), ensureSocketConnected()]);
+
       socket.emit('join-room', roomId);
       statusDiv.innerText = `Joined room: ${roomId}. Waiting for peers...`;
+      statusDiv.style.color = "#30d158";
 
       startNetworkMonitor();
     }
@@ -1529,6 +1545,11 @@
       });
       peerConnections = {};
 
+      // Disconnect from Render so the service can spin back down when idle
+      if (socket.connected) {
+        socket.disconnect();
+      }
+
       const grid = document.getElementById('videoStreamView');
       grid.innerHTML = `
         <div class="video-card">
@@ -1537,7 +1558,7 @@
         </div>
       `;
 
-      statusDiv.innerText = "Call ended.";
+      statusDiv.innerText = "Call ended — Server disconnected.";
       statusDiv.style.color = "#ff3b30";
 
       document.getElementById('inCallControls').style.display = 'none';
