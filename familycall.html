@@ -500,6 +500,38 @@
       position: relative;
     }
 
+    .video-card-title {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .rate-badge {
+      display: none;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 10px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+    .rate-badge.reduced {
+      display: inline-block;
+      background: rgba(255, 214, 10, 0.2);
+      color: #ffd60a;
+      border: 1px solid rgba(255, 214, 10, 0.5);
+    }
+    .rate-badge.snapshot {
+      display: inline-block;
+      background: rgba(255, 149, 0, 0.22);
+      color: #ff9500;
+      border: 1px solid rgba(255, 149, 0, 0.6);
+    }
+
     video {
       width: 100%;
       aspect-ratio: 1 / 1;
@@ -739,7 +771,7 @@
 
     <div id="videoStreamView" class="video-grid" style="display:none;">
       <div class="video-card">
-        <h3 style="margin: 0 0 8px 0; font-size: 14px;">Local Stream (You)</h3>
+        <h3 class="video-card-title">Local Stream (You) <span id="localRateBadge" class="rate-badge"></span></h3>
         <video id="localVideo" autoplay playsinline muted></video>
       </div>
     </div>
@@ -768,8 +800,30 @@
 
     let isAudioMuted = false;
     let isVideoMuted = false;
-    let snapshotModeActive = false;
+    let manualSnapshotMode = false;
+    let manualOverrideUntil = 0;
     let networkMonitorInterval = null;
+    let peerNetworkState = {};
+    let isLegacyDevice = false;
+    let localCpuConstrained = false;
+    let localCpuBadStreak = 0;
+    let localCpuGoodStreak = 0;
+    let connectionListenerAttached = false;
+
+    // ADAPTIVE VIDEO RATE PROFILES (PER-PEER)
+    // normal:   Full native camera framerate & bitrate (default for good internet + modern devices)
+    // reduced:  Smooth low-rate video for legacy devices or moderately slow connections
+    // snapshot: Ultra-low-bandwidth 1 FPS mode for severely slow internet or manual toggle
+    const VIDEO_PROFILES = {
+      normal:   { rank: 0, maxFramerate: undefined, maxBitrate: undefined, scaleResolutionDownBy: 1 },
+      reduced:  { rank: 1, maxFramerate: 12,        maxBitrate: 220000,    scaleResolutionDownBy: 1.5 },
+      snapshot: { rank: 2, maxFramerate: 1,         maxBitrate: 40000,     scaleResolutionDownBy: 2 }
+    };
+
+    const MONITOR_INTERVAL_MS = 4000;
+    const STARTUP_GRACE_MS = 12000;
+    const DOWNGRADE_STREAK_REQUIRED = 3; // 12s of sustained degradation before slowing down
+    const RECOVERY_STREAK_REQUIRED = 4;  // 16s of sustained healthy network before stepping back up
 
     // CAMERA CONTROLS & DUAL-ENGINE ZOOM STATE
     let rawVideoTrack = null;        // Direct hardware camera track
@@ -1210,9 +1264,7 @@
         if (sender) {
           try {
             await sender.replaceTrack(newTrack);
-            if (snapshotModeActive) {
-              await applyVideoProfile(pc, 'snapshot');
-            }
+            await syncPeerVideoProfile(id, true);
           } catch (err) {
             console.warn("replaceTrack error for peer", id, err);
           }
@@ -1327,92 +1379,545 @@
     }
 
     // =========================================================
-    // LOW BANDWIDTH "SNAPSHOT" MODE CONTROLS (1 FPS / 40 kbps)
+    // PER-PEER ADAPTIVE VIDEO RATE, LEGACY DEVICE & SNAPSHOT CONTROLS
     // =========================================================
+    function maxProfile(...profiles) {
+      let best = 'normal';
+      let bestRank = 0;
+      for (const p of profiles) {
+        const info = VIDEO_PROFILES[p];
+        if (info && info.rank > bestRank) {
+          best = p;
+          bestRank = info.rank;
+        }
+      }
+      return best;
+    }
+
+    function detectLegacyDevice() {
+      try {
+        const ua = navigator.userAgent || '';
+        const cores = typeof navigator.hardwareConcurrency === 'number' ? navigator.hardwareConcurrency : null;
+        const mem = typeof navigator.deviceMemory === 'number' ? navigator.deviceMemory : null;
+
+        // Low-power / legacy hardware (<= 2 CPU cores or <= 2 GB RAM)
+        if (cores !== null && cores <= 2) return true;
+        if (mem !== null && mem <= 2) return true;
+
+        // Legacy OS versions (Android 4-8, iOS 7-13, Windows 7/8/8.1)
+        if (/Android\s+[4-8]\./i.test(ua)) return true;
+        if (/CPU (?:iPhone )?OS (?:[7-9]|1[0-3])_/i.test(ua)) return true;
+        if (/Windows NT 6\.[0-3]/i.test(ua)) return true;
+
+        return false;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function getConnectionApiProfile() {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!conn) return 'normal';
+      const eff = conn.effectiveType || '';
+      if (eff === 'slow-2g' || eff === '2g') return 'snapshot';
+      if (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 0.35) return 'snapshot';
+      if (conn.saveData) return 'reduced';
+      if (eff === '3g') return 'reduced';
+      if (typeof conn.downlink === 'number' && conn.downlink > 0 && conn.downlink < 0.6) return 'reduced';
+      return 'normal';
+    }
+
+    function getLocalBaseProfile() {
+      if (manualSnapshotMode) return 'snapshot';
+      const connProfile = getConnectionApiProfile();
+      const hwProfile = (isLegacyDevice || localCpuConstrained) ? 'reduced' : 'normal';
+      return maxProfile(connProfile, hwProfile);
+    }
+
+    function getOrCreatePeerState(socketId) {
+      if (!peerNetworkState[socketId]) {
+        peerNetworkState[socketId] = {
+          remoteRequestedSendProfile: 'normal',
+          measuredOutboundProfile: 'normal',
+          measuredInboundProfile: 'normal',
+          appliedSendProfile: 'normal',
+          lastSentInboundRequest: 'normal',
+          badOutboundStreak: 0,
+          severeOutboundStreak: 0,
+          goodOutboundStreak: 0,
+          badInboundStreak: 0,
+          severeInboundStreak: 0,
+          goodInboundStreak: 0,
+          prevStats: null,
+          connectedAt: null
+        };
+      }
+      return peerNetworkState[socketId];
+    }
+
+    // What WE project (send) to this specific peer
+    function getEffectiveSendProfile(socketId) {
+      const state = getOrCreatePeerState(socketId);
+      return maxProfile(getLocalBaseProfile(), state.remoteRequestedSendProfile, state.measuredOutboundProfile);
+    }
+
+    // What we ask this specific peer to project to US (receive)
+    function getDesiredInboundProfile(socketId) {
+      const state = getOrCreatePeerState(socketId);
+      return maxProfile(getLocalBaseProfile(), state.measuredInboundProfile);
+    }
+
     async function applyVideoProfile(pc, profile) {
-      if (!pc) return;
+      if (!pc || pc.signalingState === 'closed') return false;
       const senders = pc.getSenders();
       const videoSender = senders.find(s => s.track && s.track.kind === 'video');
-      if (!videoSender) return;
+      if (!videoSender || typeof videoSender.getParameters !== 'function') return false;
 
+      const cfg = VIDEO_PROFILES[profile] || VIDEO_PROFILES.normal;
       const params = videoSender.getParameters();
       if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
 
-      if (profile === 'snapshot') {
-        params.encodings[0].maxFramerate = 1;
-        params.encodings[0].maxBitrate = 40000;
-        params.encodings[0].scaleResolutionDownBy = 2;
-      } else {
+      if (profile === 'normal') {
         delete params.encodings[0].maxFramerate;
         delete params.encodings[0].maxBitrate;
         params.encodings[0].scaleResolutionDownBy = 1;
+      } else {
+        params.encodings[0].maxFramerate = cfg.maxFramerate;
+        params.encodings[0].maxBitrate = cfg.maxBitrate;
+        params.encodings[0].scaleResolutionDownBy = cfg.scaleResolutionDownBy;
       }
 
       try {
         await videoSender.setParameters(params);
+        return true;
       } catch (e) {
-        console.warn("Failed to apply video encoding parameters:", e);
+        // Fallback for legacy browsers that reject scaleResolutionDownBy or maxFramerate
+        try {
+          const fallbackParams = videoSender.getParameters();
+          if (!fallbackParams.encodings || fallbackParams.encodings.length === 0) fallbackParams.encodings = [{}];
+          if (profile === 'normal') {
+            delete fallbackParams.encodings[0].maxBitrate;
+            delete fallbackParams.encodings[0].maxFramerate;
+          } else {
+            fallbackParams.encodings[0].maxBitrate = cfg.maxBitrate;
+          }
+          await videoSender.setParameters(fallbackParams);
+          return true;
+        } catch (fallbackErr) {
+          console.warn("Failed to apply video encoding parameters:", fallbackErr);
+          return false;
+        }
       }
     }
 
-    async function toggleSnapshotMode() {
-      snapshotModeActive = !snapshotModeActive;
-      const btn = document.getElementById('toggleSnapshotBtn');
-
-      if (snapshotModeActive) {
-        btn.classList.add('warning');
-        statusDiv.innerText = "🐢 Snapshot Mode Enabled (Saving Data/Network)";
-        statusDiv.style.color = "#ff9500";
+    function updatePeerRateBadge(socketId) {
+      const badge = document.getElementById(`badge-${socketId}`);
+      if (!badge) return;
+      const state = peerNetworkState[socketId];
+      if (!state) {
+        badge.className = 'rate-badge';
+        badge.textContent = '';
+        return;
+      }
+      const peerProfile = maxProfile(state.remoteRequestedSendProfile, state.measuredOutboundProfile, state.measuredInboundProfile);
+      if (peerProfile === 'snapshot') {
+        badge.className = 'rate-badge snapshot';
+        badge.textContent = '🐢 Low Net (1 FPS)';
+      } else if (peerProfile === 'reduced') {
+        badge.className = 'rate-badge reduced';
+        badge.textContent = '⚡ Adaptive Rate';
       } else {
-        btn.classList.remove('warning');
+        badge.className = 'rate-badge';
+        badge.textContent = '';
+      }
+    }
+
+    function updateLocalStatusAndBadge() {
+      const localBase = getLocalBaseProfile();
+      const localBadge = document.getElementById('localRateBadge');
+      if (localBadge) {
+        if (manualSnapshotMode) {
+          localBadge.className = 'rate-badge snapshot';
+          localBadge.textContent = '🐢 Manual 1 FPS';
+        } else if (localBase === 'snapshot') {
+          localBadge.className = 'rate-badge snapshot';
+          localBadge.textContent = '🐢 Slow Net (1 FPS)';
+        } else if (isLegacyDevice) {
+          localBadge.className = 'rate-badge reduced';
+          localBadge.textContent = '⚡ Legacy Device';
+        } else if (localCpuConstrained) {
+          localBadge.className = 'rate-badge reduced';
+          localBadge.textContent = '⚡ CPU Saver';
+        } else if (localBase === 'reduced') {
+          localBadge.className = 'rate-badge reduced';
+          localBadge.textContent = '⚡ Slow Net';
+        } else {
+          localBadge.className = 'rate-badge';
+          localBadge.textContent = '';
+        }
+      }
+
+      const btn = document.getElementById('toggleSnapshotBtn');
+      if (btn) {
+        btn.classList.toggle('warning', manualSnapshotMode);
+      }
+
+      const peerIds = Object.keys(peerConnections);
+      if (peerIds.length === 0) return;
+
+      let anyPeerThrottled = false;
+      for (const id of peerIds) {
+        const s = peerNetworkState[id];
+        if (s && maxProfile(s.remoteRequestedSendProfile, s.measuredOutboundProfile, s.measuredInboundProfile) !== 'normal') {
+          anyPeerThrottled = true;
+          break;
+        }
+      }
+
+      if (manualSnapshotMode) {
+        statusDiv.innerText = "🐢 Snapshot Mode Enabled (Manual — 1 FPS)";
+        statusDiv.style.color = "#ff9500";
+      } else if (localBase === 'snapshot') {
+        statusDiv.innerText = "🐢 Slow Internet Detected — 1 FPS Snapshot Mode";
+        statusDiv.style.color = "#ff9500";
+      } else if (isLegacyDevice) {
+        statusDiv.innerText = "⚡ Live Connected (Legacy Device Smooth Mode)";
+        statusDiv.style.color = "#ffd60a";
+      } else if (localCpuConstrained) {
+        statusDiv.innerText = "⚡ Live Connected (CPU Saver Mode)";
+        statusDiv.style.color = "#ffd60a";
+      } else if (localBase === 'reduced') {
+        statusDiv.innerText = "⚡ Live Connected (Low-Bandwidth Mode)";
+        statusDiv.style.color = "#ffd60a";
+      } else if (anyPeerThrottled) {
+        statusDiv.innerText = "Live Connected! (Adaptive Rate for Slow Peer)";
+        statusDiv.style.color = "#30d158";
+      } else {
         statusDiv.innerText = "Live Connected!";
         statusDiv.style.color = "#30d158";
       }
+    }
 
-      for (let id in peerConnections) {
-        const pc = peerConnections[id];
-        await applyVideoProfile(pc, snapshotModeActive ? 'snapshot' : 'normal');
+    async function syncPeerVideoProfile(socketId, forceApply = false) {
+      const pc = peerConnections[socketId];
+      if (!pc || pc.signalingState === 'closed') return;
 
-        if (pc.controlChannel && pc.controlChannel.readyState === 'open') {
-          pc.controlChannel.send(JSON.stringify({
-            type: snapshotModeActive ? 'request-snapshot' : 'request-normal'
-          }));
+      const state = getOrCreatePeerState(socketId);
+
+      // 1. Outbound: apply only when changing profile, or re-applying a non-normal profile after track swap
+      const targetSend = getEffectiveSendProfile(socketId);
+      if (targetSend !== state.appliedSendProfile || (forceApply && targetSend !== 'normal')) {
+        const applied = await applyVideoProfile(pc, targetSend);
+        if (applied) {
+          state.appliedSendProfile = targetSend;
         }
+      }
+
+      // 2. Inbound request: notify ONLY this peer what rate we want to receive from them
+      const targetInbound = getDesiredInboundProfile(socketId);
+      if (pc.controlChannel && pc.controlChannel.readyState === 'open') {
+        if (targetInbound !== state.lastSentInboundRequest || (forceApply && targetInbound !== 'normal')) {
+          try {
+            pc.controlChannel.send(JSON.stringify({
+              type: 'set-video-profile',
+              profile: targetInbound
+            }));
+            state.lastSentInboundRequest = targetInbound;
+          } catch (e) {
+            console.warn("Could not send video profile control message:", e);
+          }
+        }
+      }
+
+      updatePeerRateBadge(socketId);
+      updateLocalStatusAndBadge();
+    }
+
+    async function syncAllPeersVideoProfiles(forceApply = false) {
+      const peerIds = Object.keys(peerConnections);
+      for (const id of peerIds) {
+        await syncPeerVideoProfile(id, forceApply);
+      }
+      updateLocalStatusAndBadge();
+    }
+
+    async function toggleSnapshotMode() {
+      manualSnapshotMode = !manualSnapshotMode;
+
+      if (!manualSnapshotMode) {
+        // User explicitly turned Snapshot Mode OFF: reset auto-throttled measurements and give a 30s cooldown
+        manualOverrideUntil = Date.now() + 30000;
+        for (const id in peerNetworkState) {
+          const s = peerNetworkState[id];
+          s.measuredOutboundProfile = 'normal';
+          s.measuredInboundProfile = 'normal';
+          s.badOutboundStreak = 0;
+          s.severeOutboundStreak = 0;
+          s.goodOutboundStreak = 0;
+          s.badInboundStreak = 0;
+          s.severeInboundStreak = 0;
+          s.goodInboundStreak = 0;
+        }
+      } else {
+        manualOverrideUntil = 0;
+      }
+
+      await syncAllPeersVideoProfiles(false);
+
+      if (Object.keys(peerConnections).length === 0) {
+        statusDiv.innerText = manualSnapshotMode
+          ? "🐢 Snapshot Mode Enabled (Manual — 1 FPS)"
+          : "Waiting for peers...";
+        statusDiv.style.color = manualSnapshotMode ? "#ff9500" : "#30d158";
       }
     }
 
-    // AUTOMATIC SLOW-NETWORK MONITOR
+    function stepUpProfile(profile) {
+      if (profile === 'snapshot') return 'reduced';
+      if (profile === 'reduced') return 'normal';
+      return 'normal';
+    }
+
+    // PER-PEER AUTOMATIC NETWORK & CPU MONITOR (WITH HYSTERESIS & AUTO-RECOVERY)
     function startNetworkMonitor() {
       if (networkMonitorInterval) clearInterval(networkMonitorInterval);
+
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (conn && !connectionListenerAttached) {
+        connectionListenerAttached = true;
+        conn.addEventListener('change', () => {
+          if (Object.keys(peerConnections).length > 0 || localStream) {
+            syncAllPeersVideoProfiles(false);
+          }
+        });
+      }
+
       networkMonitorInterval = setInterval(async () => {
-        if (snapshotModeActive || Object.keys(peerConnections).length === 0) return;
+        const peerIds = Object.keys(peerConnections);
+        if (peerIds.length === 0) return;
 
-        let badNetworkDetected = false;
+        const now = Date.now();
+        let anyCpuLimited = false;
+        let evaluatedPeerCount = 0;
 
-        for (let id in peerConnections) {
+        for (const id of peerIds) {
           const pc = peerConnections[id];
+          if (!pc || pc.signalingState === 'closed') continue;
+
+          // Only evaluate once ICE is actually connected
+          if (pc.iceConnectionState !== 'connected' && pc.iceConnectionState !== 'completed') {
+            continue;
+          }
+
+          const state = getOrCreatePeerState(id);
+          if (!state.connectedAt) {
+            state.connectedAt = now;
+          }
+
           try {
             const stats = await pc.getStats();
+
+            // 1. Identify ONLY the active, nominated candidate pair (never idle fallback/TURN pairs)
+            let selectedPairId = null;
             stats.forEach(report => {
-              if (report.type === 'candidate-pair' && report.state === 'succeeded') {
-                if (report.currentRoundTripTime > 0.8) badNetworkDetected = true;
-              }
-              if (report.type === 'inbound-rtp' && report.kind === 'video') {
-                const lost = report.packetsLost || 0;
-                const received = report.packetsReceived || 0;
-                if (lost > 50 && (lost / (received + lost)) > 0.1) {
-                  badNetworkDetected = true;
-                }
+              if (report.type === 'transport' && report.selectedCandidatePairId) {
+                selectedPairId = report.selectedCandidatePairId;
               }
             });
+
+            let activePair = null;
+            let inLost = null;
+            let inRecv = null;
+            let outSent = null;
+            let outCpuLimited = false;
+            let remoteLost = null;
+            let remoteFractionLost = null;
+            let remoteRtt = null;
+
+            stats.forEach(report => {
+              if (report.type === 'candidate-pair') {
+                if (selectedPairId && report.id === selectedPairId) {
+                  activePair = report;
+                } else if (!selectedPairId && report.nominated && report.state === 'succeeded') {
+                  activePair = report;
+                }
+              } else if (report.type === 'inbound-rtp' && (report.kind === 'video' || report.mediaType === 'video')) {
+                inLost = report.packetsLost || 0;
+                inRecv = report.packetsReceived || 0;
+              } else if (report.type === 'outbound-rtp' && (report.kind === 'video' || report.mediaType === 'video')) {
+                outSent = report.packetsSent || 0;
+                if (report.qualityLimitationReason === 'cpu') {
+                  outCpuLimited = true;
+                }
+              } else if (report.type === 'remote-inbound-rtp' && (report.kind === 'video' || report.mediaType === 'video')) {
+                if (typeof report.packetsLost === 'number') remoteLost = report.packetsLost;
+                if (typeof report.fractionLost === 'number') remoteFractionLost = report.fractionLost;
+                if (typeof report.roundTripTime === 'number') remoteRtt = report.roundTripTime;
+              }
+            });
+
+            const prev = state.prevStats;
+            state.prevStats = { inLost, inRecv, outSent, remoteLost };
+
+            // Wait out startup grace period and need at least 1 prior sample for true interval deltas
+            if ((now - state.connectedAt) < STARTUP_GRACE_MS || !prev) {
+              continue;
+            }
+
+            evaluatedPeerCount++;
+            if (!isVideoMuted && outCpuLimited) {
+              anyCpuLimited = true;
+            }
+
+            // Skip auto-downgrades during manual override cooldown or manual snapshot mode
+            if (manualSnapshotMode || now < manualOverrideUntil) {
+              continue;
+            }
+
+            const rtt = (activePair && typeof activePair.currentRoundTripTime === 'number')
+              ? activePair.currentRoundTripTime
+              : remoteRtt;
+
+            const availOutBitrate = (activePair && typeof activePair.availableOutgoingBitrate === 'number' && activePair.availableOutgoingBitrate > 0)
+              ? activePair.availableOutgoingBitrate
+              : null;
+
+            // --- A. EVALUATE INBOUND QUALITY FROM THIS PEER (interval delta) ---
+            let inboundLossRate = 0;
+            let hasInboundSample = false;
+            if (prev.inRecv !== null && inRecv !== null) {
+              const dLost = Math.max(0, (inLost || 0) - (prev.inLost || 0));
+              const dRecv = Math.max(0, (inRecv || 0) - (prev.inRecv || 0));
+              const dTotal = dLost + dRecv;
+              if (dTotal >= 25) {
+                inboundLossRate = dLost / dTotal;
+                hasInboundSample = true;
+              }
+            }
+
+            const severeInbound = (hasInboundSample && inboundLossRate > 0.20) || (rtt !== null && rtt > 1.2);
+            const moderateInbound = (hasInboundSample && inboundLossRate > 0.08) || (rtt !== null && rtt > 0.6);
+            const healthyInbound = (!hasInboundSample || inboundLossRate < 0.03) && (rtt === null || rtt < 0.35);
+
+            if (severeInbound) {
+              state.severeInboundStreak++;
+              state.badInboundStreak++;
+              state.goodInboundStreak = 0;
+              if (state.severeInboundStreak >= DOWNGRADE_STREAK_REQUIRED) {
+                state.measuredInboundProfile = 'snapshot';
+              } else if (state.badInboundStreak >= DOWNGRADE_STREAK_REQUIRED && state.measuredInboundProfile === 'normal') {
+                state.measuredInboundProfile = 'reduced';
+              }
+            } else if (moderateInbound) {
+              state.severeInboundStreak = 0;
+              state.badInboundStreak++;
+              state.goodInboundStreak = 0;
+              if (state.badInboundStreak >= DOWNGRADE_STREAK_REQUIRED && state.measuredInboundProfile === 'normal') {
+                state.measuredInboundProfile = 'reduced';
+              }
+            } else if (healthyInbound) {
+              state.severeInboundStreak = 0;
+              state.badInboundStreak = 0;
+              if (state.measuredInboundProfile !== 'normal') {
+                state.goodInboundStreak++;
+                if (state.goodInboundStreak >= RECOVERY_STREAK_REQUIRED) {
+                  state.measuredInboundProfile = stepUpProfile(state.measuredInboundProfile);
+                  state.goodInboundStreak = 0;
+                }
+              }
+            } else {
+              // Borderline zone: decay bad streaks without oscillating
+              state.severeInboundStreak = 0;
+              state.badInboundStreak = Math.max(0, state.badInboundStreak - 1);
+              state.goodInboundStreak = 0;
+            }
+
+            // --- B. EVALUATE OUTBOUND QUALITY TO THIS PEER (interval delta) ---
+            let outboundLossRate = 0;
+            let hasOutboundLossSample = false;
+            if (!isVideoMuted && prev.outSent !== null && outSent !== null) {
+              const dSent = Math.max(0, outSent - prev.outSent);
+              if (dSent >= 25) {
+                if (remoteFractionLost !== null) {
+                  outboundLossRate = remoteFractionLost;
+                  hasOutboundLossSample = true;
+                } else if (prev.remoteLost !== null && remoteLost !== null) {
+                  const dRemoteLost = Math.max(0, remoteLost - prev.remoteLost);
+                  outboundLossRate = dRemoteLost / (dSent + dRemoteLost);
+                  hasOutboundLossSample = true;
+                }
+              }
+            }
+
+            // Avoid BWE trap: only check availableOutgoingBitrate when not already capped below it
+            const severeBwe = !isVideoMuted && state.appliedSendProfile !== 'snapshot' && availOutBitrate !== null && availOutBitrate < 75000;
+            const moderateBwe = !isVideoMuted && state.appliedSendProfile === 'normal' && availOutBitrate !== null && availOutBitrate < 220000;
+
+            const severeOutbound = (hasOutboundLossSample && outboundLossRate > 0.20) || (rtt !== null && rtt > 1.2) || severeBwe;
+            const moderateOutbound = (hasOutboundLossSample && outboundLossRate > 0.08) || (rtt !== null && rtt > 0.6) || moderateBwe;
+            const healthyOutbound = (!hasOutboundLossSample || outboundLossRate < 0.03) && (rtt === null || rtt < 0.35);
+
+            if (severeOutbound) {
+              state.severeOutboundStreak++;
+              state.badOutboundStreak++;
+              state.goodOutboundStreak = 0;
+              if (state.severeOutboundStreak >= DOWNGRADE_STREAK_REQUIRED) {
+                state.measuredOutboundProfile = 'snapshot';
+              } else if (state.badOutboundStreak >= DOWNGRADE_STREAK_REQUIRED && state.measuredOutboundProfile === 'normal') {
+                state.measuredOutboundProfile = 'reduced';
+              }
+            } else if (moderateOutbound) {
+              state.severeOutboundStreak = 0;
+              state.badOutboundStreak++;
+              state.goodOutboundStreak = 0;
+              if (state.badOutboundStreak >= DOWNGRADE_STREAK_REQUIRED && state.measuredOutboundProfile === 'normal') {
+                state.measuredOutboundProfile = 'reduced';
+              }
+            } else if (healthyOutbound) {
+              state.severeOutboundStreak = 0;
+              state.badOutboundStreak = 0;
+              if (state.measuredOutboundProfile !== 'normal') {
+                state.goodOutboundStreak++;
+                if (state.goodOutboundStreak >= RECOVERY_STREAK_REQUIRED) {
+                  state.measuredOutboundProfile = stepUpProfile(state.measuredOutboundProfile);
+                  state.goodOutboundStreak = 0;
+                }
+              }
+            } else {
+              state.severeOutboundStreak = 0;
+              state.badOutboundStreak = Math.max(0, state.badOutboundStreak - 1);
+              state.goodOutboundStreak = 0;
+            }
+
+            await syncPeerVideoProfile(id, false);
           } catch (e) {}
         }
 
-        if (badNetworkDetected) {
-          console.warn("Severe network drops detected. Auto-enabling Snapshot mode.");
-          toggleSnapshotMode();
+        // --- C. LOCAL CPU BOTTLENECK DETECTION (DYNAMIC LEGACY / OVERLOADED DEVICE CHECK) ---
+        if (!isVideoMuted && evaluatedPeerCount > 0 && !manualSnapshotMode) {
+          const prevCpuState = localCpuConstrained;
+          if (anyCpuLimited) {
+            localCpuBadStreak++;
+            localCpuGoodStreak = 0;
+            if (localCpuBadStreak >= DOWNGRADE_STREAK_REQUIRED) {
+              localCpuConstrained = true;
+            }
+          } else {
+            localCpuBadStreak = 0;
+            if (localCpuConstrained) {
+              localCpuGoodStreak++;
+              if (localCpuGoodStreak >= RECOVERY_STREAK_REQUIRED) {
+                localCpuConstrained = false;
+                localCpuGoodStreak = 0;
+              }
+            }
+          }
+
+          if (prevCpuState !== localCpuConstrained) {
+            await syncAllPeersVideoProfiles(false);
+          }
         }
-      }, 5000);
+      }, MONITOR_INTERVAL_MS);
     }
 
     function stopNetworkMonitor() {
@@ -1470,6 +1975,12 @@
       document.getElementById('inCallControls').style.display = 'flex';
       document.getElementById('webphoneMainSection').style.display = 'none';
 
+      isLegacyDevice = detectLegacyDevice();
+      localCpuConstrained = false;
+      localCpuBadStreak = 0;
+      localCpuGoodStreak = 0;
+      updateLocalStatusAndBadge();
+
       await refreshCameraCapabilities();
       updateGridLayout();
 
@@ -1526,7 +2037,12 @@
       stopNetworkMonitor();
       await stopDigitalZoomAndRestoreRaw();
 
-      snapshotModeActive = false;
+      manualSnapshotMode = false;
+      manualOverrideUntil = 0;
+      localCpuConstrained = false;
+      localCpuBadStreak = 0;
+      localCpuGoodStreak = 0;
+      peerNetworkState = {};
       document.getElementById('toggleSnapshotBtn').classList.remove('warning');
 
       if (rawVideoTrack) {
@@ -1553,7 +2069,7 @@
       const grid = document.getElementById('videoStreamView');
       grid.innerHTML = `
         <div class="video-card">
-          <h3 style="margin: 0 0 8px 0; font-size: 14px;">Local Stream (You)</h3>
+          <h3 class="video-card-title">Local Stream (You) <span id="localRateBadge" class="rate-badge"></span></h3>
           <video id="localVideo" autoplay playsinline muted></video>
         </div>
       `;
@@ -1601,11 +2117,10 @@
     });
 
     socket.on('answer', async ({ answer, senderId }) => {
-      statusDiv.innerText = snapshotModeActive ? "🐢 Snapshot Mode Enabled" : "Live Connected!";
-      statusDiv.style.color = snapshotModeActive ? "#ff9500" : "#30d158";
       if (peerConnections[senderId]) {
         await peerConnections[senderId].setRemoteDescription(new RTCSessionDescription(answer));
       }
+      updateLocalStatusAndBadge();
     });
 
     socket.on('ice-candidate', async ({ candidate, senderId }) => {
@@ -1619,11 +2134,17 @@
         peerConnections[socketId].close();
         delete peerConnections[socketId];
       }
+      delete peerNetworkState[socketId];
       const remoteCard = document.getElementById(`card-${socketId}`);
       if (remoteCard) remoteCard.remove();
 
       const count = Object.keys(peerConnections).length;
-      statusDiv.innerText = count > 0 ? `Connected with ${count} peer(s)` : "Waiting for peers...";
+      if (count > 0) {
+        updateLocalStatusAndBadge();
+      } else {
+        statusDiv.innerText = "Waiting for peers...";
+        statusDiv.style.color = "#30d158";
+      }
       updateGridLayout();
     });
 
@@ -1633,10 +2154,17 @@
         const pc = peerConnections[senderId];
         if (!pc) return;
 
-        if (msg.type === 'request-snapshot') {
-          await applyVideoProfile(pc, 'snapshot');
+        const state = getOrCreatePeerState(senderId);
+
+        if (msg.type === 'set-video-profile' && VIDEO_PROFILES[msg.profile]) {
+          state.remoteRequestedSendProfile = msg.profile;
+          await syncPeerVideoProfile(senderId, false);
+        } else if (msg.type === 'request-snapshot') {
+          state.remoteRequestedSendProfile = 'snapshot';
+          await syncPeerVideoProfile(senderId, false);
         } else if (msg.type === 'request-normal') {
-          await applyVideoProfile(pc, 'normal');
+          state.remoteRequestedSendProfile = 'normal';
+          await syncPeerVideoProfile(senderId, false);
         }
       } catch (err) {
         console.warn("Control message parsing error:", err);
@@ -1648,16 +2176,21 @@
 
       const pc = new RTCPeerConnection(rtcConfig);
       peerConnections[targetSocketId] = pc;
+      const state = getOrCreatePeerState(targetSocketId);
 
-      // Negotiated DataChannel for bandwidth/snapshot control signaling
+      pc.oniceconnectionstatechange = () => {
+        if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+          if (!state.connectedAt) state.connectedAt = Date.now();
+        }
+      };
+
+      // Negotiated DataChannel for per-peer bandwidth/rate control signaling
       const dc = pc.createDataChannel('bandwidth-control', { negotiated: true, id: 1 });
       pc.controlChannel = dc;
 
       dc.onopen = () => {
-        if (snapshotModeActive) {
-          dc.send(JSON.stringify({ type: 'request-snapshot' }));
-          applyVideoProfile(pc, 'snapshot');
-        }
+        if (!state.connectedAt) state.connectedAt = Date.now();
+        syncPeerVideoProfile(targetSocketId, true);
       };
 
       dc.onmessage = (e) => handleDataChannelMessage(e, targetSocketId);
@@ -1673,7 +2206,7 @@
           remoteCard.className = 'video-card';
           remoteCard.id = `card-${targetSocketId}`;
           remoteCard.innerHTML = `
-            <h3 style="margin: 0 0 8px 0; font-size: 14px;">Peer Stream</h3>
+            <h3 class="video-card-title">Peer Stream <span id="badge-${targetSocketId}" class="rate-badge"></span></h3>
             <video id="video-${targetSocketId}" autoplay playsinline></video>
           `;
           document.getElementById('videoStreamView').appendChild(remoteCard);
@@ -1683,7 +2216,8 @@
         const videoEl = document.getElementById(`video-${targetSocketId}`);
         videoEl.srcObject = event.streams[0];
         videoEl.play().catch(e => console.warn("Remote stream play trigger:", e));
-        statusDiv.innerText = snapshotModeActive ? "🐢 Snapshot Mode Enabled" : "Live Connected!";
+        updatePeerRateBadge(targetSocketId);
+        updateLocalStatusAndBadge();
       };
 
       pc.onicecandidate = (event) => {
