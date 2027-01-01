@@ -338,6 +338,8 @@
       left: 50%;
       transform: translateX(-50%);
       width: min(350px, 92vw);
+      max-height: 75vh;
+      overflow-y: auto;
       background: rgba(28, 28, 30, 0.96);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -462,6 +464,43 @@
       padding: 8px 10px;
       font-size: 13px;
       margin-top: 4px;
+    }
+
+    .audio-divider {
+      border: none;
+      border-top: 1px solid #333;
+      margin: 12px 0;
+    }
+
+    .mic-meter-track {
+      width: 100%;
+      height: 6px;
+      background: #2c2c2e;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .mic-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #30d158, #ffd60a, #ff3b30);
+      border-radius: 4px;
+      transition: width 0.12s linear;
+    }
+
+    .audio-unlock-banner {
+      display: none;
+      margin: 8px auto;
+      padding: 10px 18px;
+      background: #ff9500;
+      color: #000;
+      font-weight: 900;
+      font-size: 14px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(255, 149, 0, 0.45);
     }
 
     #status {
@@ -650,12 +689,39 @@
     </div>
   </div>
 
-  <!-- FLOATING CAMERA CONTROLS POPUP -->
-  <div id="cameraControlsPopup" class="camera-popup-menu" role="dialog" aria-label="Camera Controls">
+  <!-- FLOATING CAMERA & AUDIO CONTROLS POPUP -->
+  <div id="cameraControlsPopup" class="camera-popup-menu" role="dialog" aria-label="Camera and Audio Controls">
     <div class="camera-popup-header">
-      <h4 class="camera-popup-title">🎛️ Camera Controls</h4>
+      <h4 class="camera-popup-title">🎛️ Camera &amp; Audio Controls</h4>
       <button class="camera-popup-close" onclick="closeCameraMenu()" title="Close Menu">✕</button>
     </div>
+
+    <!-- AUDIO CONTROLS -->
+    <div class="cam-section">
+      <div class="cam-section-label">
+        <span>🎙️ Microphone</span>
+        <span id="micStatusBadge" class="cam-badge">Voice HD</span>
+      </div>
+      <select id="micSelect" class="cam-select" onchange="switchAudioInputDevice(this.value)" style="display:none;"></select>
+      <div class="mic-meter-track" title="Live Microphone Input Level">
+        <div id="micLevelFill" class="mic-meter-fill"></div>
+      </div>
+    </div>
+
+    <div id="speakerSection" class="cam-section" style="display:none;">
+      <div class="cam-section-label">
+        <span>🔊 Speaker / Output</span>
+      </div>
+      <select id="speakerSelect" class="cam-select" onchange="switchAudioOutputDevice(this.value)"></select>
+    </div>
+
+    <div class="cam-section">
+      <div class="cam-preset-row" style="margin-bottom:0;">
+        <button id="voiceClarityBtn" class="cam-pill-btn active" onclick="toggleVoiceIsolation()" title="Echo Cancellation, Noise Suppression & Auto Gain">✨ Voice Isolation: ON</button>
+      </div>
+    </div>
+
+    <hr class="audio-divider">
 
     <!-- ZOOM & WIDE ANGLE -->
     <div class="cam-section">
@@ -769,6 +835,8 @@
       </div>
     </div>
 
+    <button id="audioUnlockBanner" class="audio-unlock-banner" onclick="unlockAllRemoteAudio()">🔊 Tap Here to Enable Call Audio</button>
+
     <div id="videoStreamView" class="video-grid" style="display:none;">
       <div class="video-card">
         <h3 class="video-card-title">Local Stream (You) <span id="localRateBadge" class="rate-badge"></span></h3>
@@ -779,7 +847,7 @@
     <div id="inCallControls" class="incall-controls-bar" style="display:none;">
       <button id="toggleMicBtn" class="btn-media-toggle" onclick="toggleAudio()" title="Mute/Unmute Mic">🎙️</button>
       <button id="toggleCamBtn" class="btn-media-toggle" onclick="toggleVideo()" title="Turn Camera On/Off">📹</button>
-      <button id="toggleCamMenuBtn" class="btn-media-toggle" onclick="toggleCameraMenu()" title="Camera Zoom, Wide Angle & Lens Controls">🎛️</button>
+      <button id="toggleCamMenuBtn" class="btn-media-toggle" onclick="toggleCameraMenu()" title="Camera Zoom, Lens & Audio Controls">🎛️</button>
       <button id="toggleSnapshotBtn" class="btn-media-toggle" onclick="toggleSnapshotMode()" title="Toggle Low-Bandwidth Snapshot Mode (1 FPS)">🐢</button>
       <button id="hangUpBtn" class="btn-red-end" onclick="hangUpCall()">🔴 End Call</button>
     </div>
@@ -824,6 +892,18 @@
     const STARTUP_GRACE_MS = 12000;
     const DOWNGRADE_STREAK_REQUIRED = 3; // 12s of sustained degradation before slowing down
     const RECOVERY_STREAK_REQUIRED = 4;  // 16s of sustained healthy network before stepping back up
+
+    // AUDIO CONTROLS & QUALITY STATE
+    let rawAudioTrack = null;
+    let availableAudioInputs = [];
+    let availableAudioOutputs = [];
+    let selectedAudioInputId = null;
+    let selectedAudioOutputId = null;
+    let voiceIsolationEnabled = true;
+    let isHangingUp = false;
+    let isSwappingAudio = false;
+    let micMeterInterval = null;
+    let deviceChangeListenerAttached = false;
 
     // CAMERA CONTROLS & DUAL-ENGINE ZOOM STATE
     let rawVideoTrack = null;        // Direct hardware camera track
@@ -990,8 +1070,10 @@
       const willOpen = !popup.classList.contains('open');
       if (willOpen) {
         refreshCameraCapabilities();
+        refreshAudioDevices();
         popup.classList.add('open');
         btn.classList.add('active-blue');
+        startMicMeter();
       } else {
         closeCameraMenu();
       }
@@ -1000,6 +1082,394 @@
     function closeCameraMenu() {
       document.getElementById('cameraControlsPopup').classList.remove('open');
       document.getElementById('toggleCamMenuBtn').classList.remove('active-blue');
+      stopMicMeter();
+    }
+
+    // =========================================================
+    // AUDIO QUALITY, OPUS SDP OPTIMIZATION & DEVICE CONTROLS
+    // =========================================================
+
+    function buildAudioConstraints(deviceId = null) {
+      const base = {
+        echoCancellation: { ideal: voiceIsolationEnabled },
+        noiseSuppression: { ideal: voiceIsolationEnabled },
+        autoGainControl: { ideal: voiceIsolationEnabled },
+        channelCount: { ideal: 1 },
+        sampleRate: { ideal: 48000 },
+        sampleSize: { ideal: 16 }
+      };
+      if (deviceId) {
+        base.deviceId = { exact: deviceId };
+      }
+      return base;
+    }
+
+    function attachLocalVideoPreview(videoTrack) {
+      const localVid = document.getElementById('localVideo');
+      if (!localVid) return;
+      localVid.muted = true;
+      localVid.volume = 0;
+      localVid.srcObject = videoTrack ? new MediaStream([videoTrack]) : null;
+    }
+
+    // Optimize Opus SDP parameters for crisp, resilient fullband voice (FEC + DTX + 48 kbps mono VBR)
+    function optimizeOpusSdp(sdp) {
+      if (!sdp || typeof sdp !== 'string') return sdp;
+      const lines = sdp.split('\r\n');
+      let opusPt = null;
+      let opusRtpmapIdx = -1;
+
+      for (let i = 0; i < lines.length; i++) {
+        const match = lines[i].match(/^a=rtpmap:(\d+)\s+opus\/48000/i);
+        if (match) {
+          opusPt = match[1];
+          opusRtpmapIdx = i;
+          break;
+        }
+      }
+      if (!opusPt) return sdp;
+
+      const desiredParams = {
+        minptime: '10',
+        useinbandfec: '1',
+        usedtx: voiceIsolationEnabled ? '1' : '0',
+        maxaveragebitrate: '48000',
+        stereo: '0',
+        'sprop-stereo': '0',
+        cbr: '0'
+      };
+
+      const fmtpPrefix = `a=fmtp:${opusPt} `;
+      const fmtpIdx = lines.findIndex(line => line.startsWith(fmtpPrefix));
+
+      if (fmtpIdx !== -1) {
+        const existingStr = lines[fmtpIdx].slice(fmtpPrefix.length).trim();
+        const paramMap = {};
+        if (existingStr) {
+          existingStr.split(';').forEach(pair => {
+            const trimmed = pair.trim();
+            if (!trimmed) return;
+            const eqIdx = trimmed.indexOf('=');
+            if (eqIdx !== -1) {
+              paramMap[trimmed.slice(0, eqIdx).trim()] = trimmed.slice(eqIdx + 1).trim();
+            }
+          });
+        }
+        Object.assign(paramMap, desiredParams);
+        const merged = Object.entries(paramMap).map(([k, v]) => `${k}=${v}`).join(';');
+        lines[fmtpIdx] = `${fmtpPrefix}${merged}`;
+      } else if (opusRtpmapIdx !== -1) {
+        const merged = Object.entries(desiredParams).map(([k, v]) => `${k}=${v}`).join(';');
+        lines.splice(opusRtpmapIdx + 1, 0, `${fmtpPrefix}${merged}`);
+      }
+
+      return lines.join('\r\n');
+    }
+
+    // Prioritize audio packets over video on the RTCPeerConnection
+    async function configureAudioSender(pc) {
+      if (!pc || pc.signalingState === 'closed') return;
+      const audioSender = pc.getSenders().find(s => s.track && s.track.kind === 'audio');
+      if (!audioSender || typeof audioSender.getParameters !== 'function') return;
+
+      try {
+        const params = audioSender.getParameters();
+        if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+        params.encodings[0].priority = 'high';
+        params.encodings[0].networkPriority = 'high';
+        params.encodings[0].maxBitrate = 64000;
+        await audioSender.setParameters(params);
+      } catch (e) {
+        try {
+          const fallbackParams = audioSender.getParameters();
+          if (!fallbackParams.encodings || fallbackParams.encodings.length === 0) fallbackParams.encodings = [{}];
+          fallbackParams.encodings[0].maxBitrate = 64000;
+          await audioSender.setParameters(fallbackParams);
+        } catch (err) {}
+      }
+    }
+
+    function bindAudioTrackHandlers(track) {
+      if (!track) return;
+      if ('contentHint' in track) {
+        try {
+          track.contentHint = voiceIsolationEnabled ? 'speech' : 'music';
+        } catch (e) {}
+      }
+      track.onended = () => {
+        if (!isHangingUp && !isSwappingAudio && localStream) {
+          console.warn("Active microphone disconnected. Attempting automatic fallback...");
+          recoverDefaultMicrophone();
+        }
+      };
+    }
+
+    async function recoverDefaultMicrophone() {
+      const recovered = await swapAudioInputDevice(null);
+      if (recovered) {
+        statusDiv.innerText = "🎙️ Microphone disconnected — switched to default mic";
+        statusDiv.style.color = "#ffd60a";
+        setTimeout(() => updateLocalStatusAndBadge(), 3500);
+      } else {
+        statusDiv.innerText = "⚠️ Microphone disconnected — check audio device";
+        statusDiv.style.color = "#ff3b30";
+      }
+    }
+
+    async function replaceActiveAudioTrack(newTrack) {
+      if (!newTrack) return;
+      rawAudioTrack = newTrack;
+      rawAudioTrack.enabled = !isAudioMuted;
+      bindAudioTrackHandlers(rawAudioTrack);
+
+      const settings = rawAudioTrack.getSettings ? rawAudioTrack.getSettings() : {};
+      selectedAudioInputId = settings.deviceId || null;
+
+      if (localStream) {
+        localStream.getAudioTracks().forEach(t => localStream.removeTrack(t));
+        localStream.addTrack(newTrack);
+      }
+
+      for (const id in peerConnections) {
+        const pc = peerConnections[id];
+        const sender = pc.getSenders().find(s => s.track && s.track.kind === 'audio');
+        if (sender) {
+          try {
+            await sender.replaceTrack(newTrack);
+            await configureAudioSender(pc);
+          } catch (err) {
+            console.warn("Audio replaceTrack error for peer", id, err);
+          }
+        }
+      }
+    }
+
+    async function swapAudioInputDevice(deviceId) {
+      if (isSwappingAudio) return false;
+      isSwappingAudio = true;
+      const oldTrack = rawAudioTrack;
+
+      try {
+        let newAudioStream = null;
+        const attempts = deviceId
+          ? [{ audio: buildAudioConstraints(deviceId), video: false }, { audio: { deviceId: { exact: deviceId } }, video: false }]
+          : [{ audio: buildAudioConstraints(null), video: false }, { audio: true, video: false }];
+
+        for (const cfg of attempts) {
+          try {
+            newAudioStream = await navigator.mediaDevices.getUserMedia(cfg);
+            if (newAudioStream) break;
+          } catch (e) {}
+        }
+
+        if (!newAudioStream) return false;
+        const newTrack = newAudioStream.getAudioTracks()[0];
+        if (!newTrack) return false;
+
+        await replaceActiveAudioTrack(newTrack);
+        if (oldTrack && oldTrack !== newTrack) {
+          oldTrack.onended = null;
+          oldTrack.stop();
+        }
+        await refreshAudioDevices();
+        return true;
+      } catch (err) {
+        console.warn("Microphone switch failed:", err);
+        return false;
+      } finally {
+        isSwappingAudio = false;
+      }
+    }
+
+    async function switchAudioInputDevice(deviceId) {
+      if (!deviceId) return;
+      await swapAudioInputDevice(deviceId);
+    }
+
+    async function applyAudioOutputToElement(mediaEl) {
+      if (!mediaEl || !selectedAudioOutputId) return;
+      if (typeof mediaEl.setSinkId === 'function') {
+        try {
+          await mediaEl.setSinkId(selectedAudioOutputId);
+        } catch (err) {
+          console.warn("Could not apply audio output device:", err);
+        }
+      }
+    }
+
+    async function switchAudioOutputDevice(deviceId) {
+      selectedAudioOutputId = deviceId || null;
+      const remoteVideos = document.querySelectorAll('#videoStreamView video:not(#localVideo)');
+      for (const vid of remoteVideos) {
+        await applyAudioOutputToElement(vid);
+      }
+    }
+
+    function updateVoiceIsolationUI() {
+      const btn = document.getElementById('voiceClarityBtn');
+      const badge = document.getElementById('micStatusBadge');
+      if (btn) {
+        btn.classList.toggle('active', voiceIsolationEnabled);
+        btn.textContent = voiceIsolationEnabled ? '✨ Voice Isolation: ON' : '🎵 Voice Isolation: OFF (Raw)';
+      }
+      if (badge) {
+        if (isAudioMuted) {
+          badge.textContent = 'Muted';
+        } else {
+          badge.textContent = voiceIsolationEnabled ? 'Voice HD' : 'Raw Audio';
+        }
+      }
+    }
+
+    async function toggleVoiceIsolation() {
+      voiceIsolationEnabled = !voiceIsolationEnabled;
+      updateVoiceIsolationUI();
+
+      if (!rawAudioTrack) return;
+      if ('contentHint' in rawAudioTrack) {
+        try {
+          rawAudioTrack.contentHint = voiceIsolationEnabled ? 'speech' : 'music';
+        } catch (e) {}
+      }
+
+      // Try live applyConstraints first; if unsupported or unchanged, re-acquire current mic cleanly
+      try {
+        await rawAudioTrack.applyConstraints({
+          echoCancellation: voiceIsolationEnabled,
+          noiseSuppression: voiceIsolationEnabled,
+          autoGainControl: voiceIsolationEnabled
+        });
+        const applied = rawAudioTrack.getSettings ? rawAudioTrack.getSettings() : {};
+        if (typeof applied.noiseSuppression === 'boolean' && applied.noiseSuppression !== voiceIsolationEnabled) {
+          await swapAudioInputDevice(selectedAudioInputId);
+        }
+      } catch (e) {
+        await swapAudioInputDevice(selectedAudioInputId);
+      }
+    }
+
+    async function refreshAudioDevices() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        availableAudioInputs = devices.filter(d => d.kind === 'audioinput');
+        availableAudioOutputs = devices.filter(d => d.kind === 'audiooutput');
+
+        const currentMicId = rawAudioTrack && rawAudioTrack.getSettings ? rawAudioTrack.getSettings().deviceId : selectedAudioInputId;
+        const micSelect = document.getElementById('micSelect');
+        if (micSelect) {
+          if (availableAudioInputs.length > 0) {
+            micSelect.innerHTML = '';
+            availableAudioInputs.forEach((dev, idx) => {
+              const opt = document.createElement('option');
+              opt.value = dev.deviceId;
+              opt.textContent = dev.label || `Microphone ${idx + 1}`;
+              if (currentMicId && dev.deviceId === currentMicId) opt.selected = true;
+              micSelect.appendChild(opt);
+            });
+            micSelect.style.display = availableAudioInputs.length > 1 ? 'block' : 'none';
+          } else {
+            micSelect.style.display = 'none';
+          }
+        }
+
+        const speakerSection = document.getElementById('speakerSection');
+        const speakerSelect = document.getElementById('speakerSelect');
+        const supportsSinkId = typeof HTMLMediaElement !== 'undefined' && typeof HTMLMediaElement.prototype.setSinkId === 'function';
+        if (speakerSection && speakerSelect) {
+          if (supportsSinkId && availableAudioOutputs.length > 1) {
+            speakerSelect.innerHTML = '';
+            availableAudioOutputs.forEach((dev, idx) => {
+              const opt = document.createElement('option');
+              opt.value = dev.deviceId;
+              opt.textContent = dev.label || `Speaker ${idx + 1}`;
+              if (selectedAudioOutputId && dev.deviceId === selectedAudioOutputId) opt.selected = true;
+              speakerSelect.appendChild(opt);
+            });
+            speakerSection.style.display = 'block';
+          } else {
+            speakerSection.style.display = 'none';
+          }
+        }
+
+        updateVoiceIsolationUI();
+      } catch (e) {
+        console.warn("Could not enumerate audio devices:", e);
+      }
+    }
+
+    // Safe WebRTC-stats mic level meter (uses native media-source audioLevel — never touches AudioContext / iOS AEC)
+    function startMicMeter() {
+      stopMicMeter();
+      updateVoiceIsolationUI();
+      const fill = document.getElementById('micLevelFill');
+      if (!fill) return;
+
+      micMeterInterval = setInterval(async () => {
+        if (isAudioMuted) {
+          fill.style.width = '0%';
+          return;
+        }
+        const peerIds = Object.keys(peerConnections);
+        if (peerIds.length === 0) {
+          fill.style.width = '0%';
+          return;
+        }
+        try {
+          const pc = peerConnections[peerIds[0]];
+          if (!pc || pc.signalingState === 'closed') return;
+          const stats = await pc.getStats();
+          let level = 0;
+          stats.forEach(report => {
+            if (report.type === 'media-source' && report.kind === 'audio' && typeof report.audioLevel === 'number') {
+              level = Math.max(level, report.audioLevel);
+            }
+          });
+          const pct = Math.min(100, Math.round(Math.sqrt(level) * 140));
+          fill.style.width = `${pct}%`;
+        } catch (e) {}
+      }, 200);
+    }
+
+    function stopMicMeter() {
+      if (micMeterInterval) {
+        clearInterval(micMeterInterval);
+        micMeterInterval = null;
+      }
+      const fill = document.getElementById('micLevelFill');
+      if (fill) fill.style.width = '0%';
+    }
+
+    function attemptRemotePlay(videoEl) {
+      if (!videoEl) return;
+      videoEl.muted = false;
+      videoEl.volume = 1.0;
+      const playPromise = videoEl.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(err => {
+          console.warn("Remote audio autoplay blocked:", err);
+          const banner = document.getElementById('audioUnlockBanner');
+          if (banner) banner.style.display = 'inline-block';
+        });
+      }
+    }
+
+    async function unlockAllRemoteAudio() {
+      const remoteVideos = document.querySelectorAll('#videoStreamView video:not(#localVideo)');
+      let allPlayed = true;
+      for (const vid of remoteVideos) {
+        vid.muted = false;
+        vid.volume = 1.0;
+        try {
+          await vid.play();
+        } catch (e) {
+          allPlayed = false;
+        }
+      }
+      if (allPlayed) {
+        const banner = document.getElementById('audioUnlockBanner');
+        if (banner) banner.style.display = 'none';
+      }
     }
 
     async function refreshCameraCapabilities() {
@@ -1251,11 +1721,8 @@
         localStream.addTrack(newTrack);
       }
 
-      // Update local preview
-      const localVid = document.getElementById('localVideo');
-      if (localVid) {
-        localVid.srcObject = localStream;
-      }
+      // Update local preview (video-only stream so local mic can never echo back)
+      attachLocalVideoPreview(newTrack);
 
       // Replace track on every active RTCPeerConnection without dropping the call
       for (const id in peerConnections) {
@@ -1733,6 +2200,11 @@
             let remoteLost = null;
             let remoteFractionLost = null;
             let remoteRtt = null;
+            let audioInLost = null;
+            let audioInRecv = null;
+            let audioOutSent = null;
+            let audioRemoteLost = null;
+            let audioRemoteFractionLost = null;
 
             stats.forEach(report => {
               if (report.type === 'candidate-pair') {
@@ -1753,11 +2225,22 @@
                 if (typeof report.packetsLost === 'number') remoteLost = report.packetsLost;
                 if (typeof report.fractionLost === 'number') remoteFractionLost = report.fractionLost;
                 if (typeof report.roundTripTime === 'number') remoteRtt = report.roundTripTime;
+              } else if (report.type === 'inbound-rtp' && (report.kind === 'audio' || report.mediaType === 'audio')) {
+                audioInLost = report.packetsLost || 0;
+                audioInRecv = report.packetsReceived || 0;
+              } else if (report.type === 'outbound-rtp' && (report.kind === 'audio' || report.mediaType === 'audio')) {
+                audioOutSent = report.packetsSent || 0;
+              } else if (report.type === 'remote-inbound-rtp' && (report.kind === 'audio' || report.mediaType === 'audio')) {
+                if (typeof report.packetsLost === 'number') audioRemoteLost = report.packetsLost;
+                if (typeof report.fractionLost === 'number') audioRemoteFractionLost = report.fractionLost;
               }
             });
 
             const prev = state.prevStats;
-            state.prevStats = { inLost, inRecv, outSent, remoteLost };
+            state.prevStats = {
+              inLost, inRecv, outSent, remoteLost,
+              audioInLost, audioInRecv, audioOutSent, audioRemoteLost
+            };
 
             // Wait out startup grace period and need at least 1 prior sample for true interval deltas
             if ((now - state.connectedAt) < STARTUP_GRACE_MS || !prev) {
@@ -1782,7 +2265,7 @@
               ? activePair.availableOutgoingBitrate
               : null;
 
-            // --- A. EVALUATE INBOUND QUALITY FROM THIS PEER (interval delta) ---
+            // --- A. EVALUATE INBOUND QUALITY FROM THIS PEER (video + audio-first protection) ---
             let inboundLossRate = 0;
             let hasInboundSample = false;
             if (prev.inRecv !== null && inRecv !== null) {
@@ -1795,9 +2278,22 @@
               }
             }
 
-            const severeInbound = (hasInboundSample && inboundLossRate > 0.20) || (rtt !== null && rtt > 1.2);
-            const moderateInbound = (hasInboundSample && inboundLossRate > 0.08) || (rtt !== null && rtt > 0.6);
-            const healthyInbound = (!hasInboundSample || inboundLossRate < 0.03) && (rtt === null || rtt < 0.35);
+            let audioInboundLossRate = 0;
+            let hasAudioInboundSample = false;
+            if (prev.audioInRecv !== null && audioInRecv !== null) {
+              const dAudLost = Math.max(0, (audioInLost || 0) - (prev.audioInLost || 0));
+              const dAudRecv = Math.max(0, (audioInRecv || 0) - (prev.audioInRecv || 0));
+              const dAudTotal = dAudLost + dAudRecv;
+              if (dAudTotal >= 20) {
+                audioInboundLossRate = dAudLost / dAudTotal;
+                hasAudioInboundSample = true;
+              }
+            }
+
+            // Protect voice first: > 8% audio loss is severe; > 4% audio loss reduces video to give audio headroom
+            const severeInbound = (hasInboundSample && inboundLossRate > 0.20) || (hasAudioInboundSample && audioInboundLossRate > 0.08) || (rtt !== null && rtt > 1.2);
+            const moderateInbound = (hasInboundSample && inboundLossRate > 0.08) || (hasAudioInboundSample && audioInboundLossRate > 0.04) || (rtt !== null && rtt > 0.6);
+            const healthyInbound = (!hasInboundSample || inboundLossRate < 0.03) && (!hasAudioInboundSample || audioInboundLossRate < 0.02) && (rtt === null || rtt < 0.35);
 
             if (severeInbound) {
               state.severeInboundStreak++;
@@ -1832,7 +2328,7 @@
               state.goodInboundStreak = 0;
             }
 
-            // --- B. EVALUATE OUTBOUND QUALITY TO THIS PEER (interval delta) ---
+            // --- B. EVALUATE OUTBOUND QUALITY TO THIS PEER (video + audio-first protection) ---
             let outboundLossRate = 0;
             let hasOutboundLossSample = false;
             if (!isVideoMuted && prev.outSent !== null && outSent !== null) {
@@ -1849,13 +2345,29 @@
               }
             }
 
+            let audioOutboundLossRate = 0;
+            let hasAudioOutboundSample = false;
+            if (!isAudioMuted && prev.audioOutSent !== null && audioOutSent !== null) {
+              const dAudSent = Math.max(0, audioOutSent - prev.audioOutSent);
+              if (dAudSent >= 20) {
+                if (audioRemoteFractionLost !== null) {
+                  audioOutboundLossRate = audioRemoteFractionLost;
+                  hasAudioOutboundSample = true;
+                } else if (prev.audioRemoteLost !== null && audioRemoteLost !== null) {
+                  const dAudRemLost = Math.max(0, audioRemoteLost - prev.audioRemoteLost);
+                  audioOutboundLossRate = dAudRemLost / (dAudSent + dAudRemLost);
+                  hasAudioOutboundSample = true;
+                }
+              }
+            }
+
             // Avoid BWE trap: only check availableOutgoingBitrate when not already capped below it
             const severeBwe = !isVideoMuted && state.appliedSendProfile !== 'snapshot' && availOutBitrate !== null && availOutBitrate < 75000;
             const moderateBwe = !isVideoMuted && state.appliedSendProfile === 'normal' && availOutBitrate !== null && availOutBitrate < 220000;
 
-            const severeOutbound = (hasOutboundLossSample && outboundLossRate > 0.20) || (rtt !== null && rtt > 1.2) || severeBwe;
-            const moderateOutbound = (hasOutboundLossSample && outboundLossRate > 0.08) || (rtt !== null && rtt > 0.6) || moderateBwe;
-            const healthyOutbound = (!hasOutboundLossSample || outboundLossRate < 0.03) && (rtt === null || rtt < 0.35);
+            const severeOutbound = (hasOutboundLossSample && outboundLossRate > 0.20) || (hasAudioOutboundSample && audioOutboundLossRate > 0.08) || (rtt !== null && rtt > 1.2) || severeBwe;
+            const moderateOutbound = (hasOutboundLossSample && outboundLossRate > 0.08) || (hasAudioOutboundSample && audioOutboundLossRate > 0.04) || (rtt !== null && rtt > 0.6) || moderateBwe;
+            const healthyOutbound = (!hasOutboundLossSample || outboundLossRate < 0.03) && (!hasAudioOutboundSample || audioOutboundLossRate < 0.02) && (rtt === null || rtt < 0.35);
 
             if (severeOutbound) {
               state.severeOutboundStreak++;
@@ -1936,7 +2448,17 @@
         return alert("Camera and microphone access require a secure connection (HTTPS) or localhost.");
       }
 
+      isHangingUp = false;
+      const optimalAudio = buildAudioConstraints(selectedAudioInputId);
+      const basicVoiceAudio = {
+        echoCancellation: voiceIsolationEnabled,
+        noiseSuppression: voiceIsolationEnabled,
+        autoGainControl: voiceIsolationEnabled
+      };
       const mediaConfigs = [
+        { audio: optimalAudio, video: true },
+        { audio: optimalAudio, video: { facingMode: 'user' } },
+        { audio: basicVoiceAudio, video: true },
         { audio: true, video: true },
         { audio: true, video: { facingMode: 'user' } }
       ];
@@ -1955,6 +2477,13 @@
         return alert("Unable to access camera or microphone. Please check browser permissions and ensure no other application is using your camera.");
       }
 
+      rawAudioTrack = localStream.getAudioTracks()[0] || null;
+      if (rawAudioTrack) {
+        bindAudioTrackHandlers(rawAudioTrack);
+        const audioSettings = rawAudioTrack.getSettings ? rawAudioTrack.getSettings() : {};
+        selectedAudioInputId = audioSettings.deviceId || null;
+      }
+
       rawVideoTrack = localStream.getVideoTracks()[0] || null;
       activeVideoTrack = rawVideoTrack;
       currentZoom = 1.0;
@@ -1962,8 +2491,9 @@
       currentFacingMode = 'user';
       setMirrorState(true);
 
+      // Attach video-only preview stream so local microphone can never feed back into localVideo
+      attachLocalVideoPreview(activeVideoTrack);
       const localVid = document.getElementById('localVideo');
-      localVid.srcObject = localStream;
 
       try {
         await localVid.play();
@@ -1974,6 +2504,8 @@
       document.getElementById('videoStreamView').style.display = 'grid';
       document.getElementById('inCallControls').style.display = 'flex';
       document.getElementById('webphoneMainSection').style.display = 'none';
+      const unlockBanner = document.getElementById('audioUnlockBanner');
+      if (unlockBanner) unlockBanner.style.display = 'none';
 
       isLegacyDevice = detectLegacyDevice();
       localCpuConstrained = false;
@@ -1982,7 +2514,18 @@
       updateLocalStatusAndBadge();
 
       await refreshCameraCapabilities();
+      await refreshAudioDevices();
       updateGridLayout();
+
+      if (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === 'function' && !deviceChangeListenerAttached) {
+        deviceChangeListenerAttached = true;
+        navigator.mediaDevices.addEventListener('devicechange', () => {
+          if (localStream) {
+            refreshAudioDevices();
+            refreshCameraCapabilities();
+          }
+        });
+      }
 
       // Wake up Render and fetch TURN credentials + connect Socket.IO in parallel
       statusDiv.innerText = "Waking up server (please wait)...";
@@ -1999,7 +2542,7 @@
     // IN-CALL CONTROLS: AUDIO & VIDEO MUTE TOGGLES
     function toggleAudio() {
       if (localStream) {
-        const audioTrack = localStream.getAudioTracks()[0];
+        const audioTrack = rawAudioTrack || localStream.getAudioTracks()[0];
         if (audioTrack) {
           isAudioMuted = !isAudioMuted;
           audioTrack.enabled = !isAudioMuted;
@@ -2011,6 +2554,7 @@
             micBtn.innerHTML = "🎙️";
             micBtn.classList.remove('muted');
           }
+          updateVoiceIsolationUI();
         }
       }
     }
@@ -2033,9 +2577,14 @@
     }
 
     async function hangUpCall() {
+      isHangingUp = true;
       closeCameraMenu();
+      stopMicMeter();
       stopNetworkMonitor();
       await stopDigitalZoomAndRestoreRaw();
+
+      const unlockBanner = document.getElementById('audioUnlockBanner');
+      if (unlockBanner) unlockBanner.style.display = 'none';
 
       manualSnapshotMode = false;
       manualOverrideUntil = 0;
@@ -2044,6 +2593,12 @@
       localCpuGoodStreak = 0;
       peerNetworkState = {};
       document.getElementById('toggleSnapshotBtn').classList.remove('warning');
+
+      if (rawAudioTrack) {
+        rawAudioTrack.onended = null;
+        rawAudioTrack.stop();
+        rawAudioTrack = null;
+      }
 
       if (rawVideoTrack) {
         rawVideoTrack.stop();
@@ -2085,6 +2640,8 @@
       isAudioMuted = false;
       isVideoMuted = false;
       isTorchOn = false;
+      isHangingUp = false;
+      selectedAudioInputId = null;
       currentZoom = 1.0;
       hardwareZoomCaps = null;
       document.getElementById('toggleMicBtn').innerHTML = "🎙️";
@@ -2095,30 +2652,54 @@
       updateGridLayout();
     }
 
-    // WEBRTC SIGNALING HANDLERS
+    // WEBRTC SIGNALING HANDLERS (WITH OPUS FULLBAND + FEC + DTX OPTIMIZATION)
     socket.on('user-joined', async ({ socketId }) => {
       statusDiv.innerText = "Peer joining... Connecting media!";
       const pc = createPeerConnection(socketId);
 
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      socket.emit('offer', { offer, targetId: socketId, isAudioOnly: false });
+      const rawOffer = await pc.createOffer();
+      const optimizedOffer = { type: rawOffer.type, sdp: optimizeOpusSdp(rawOffer.sdp) };
+      try {
+        await pc.setLocalDescription(optimizedOffer);
+        socket.emit('offer', { offer: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, targetId: socketId, isAudioOnly: false });
+      } catch (err) {
+        console.warn("Opus SDP optimization fallback on offer:", err);
+        await pc.setLocalDescription(rawOffer);
+        socket.emit('offer', { offer: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, targetId: socketId, isAudioOnly: false });
+      }
     });
 
     socket.on('offer', async ({ offer, senderId }) => {
       statusDiv.innerText = "Connecting media stream...";
       const pc = createPeerConnection(senderId);
 
-      await pc.setRemoteDescription(new RTCSessionDescription(offer));
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
+      const remoteOffer = { type: offer.type, sdp: optimizeOpusSdp(offer.sdp) };
+      try {
+        await pc.setRemoteDescription(new RTCSessionDescription(remoteOffer));
+      } catch (err) {
+        await pc.setRemoteDescription(new RTCSessionDescription(offer));
+      }
 
-      socket.emit('answer', { answer, targetId: senderId });
+      const rawAnswer = await pc.createAnswer();
+      const optimizedAnswer = { type: rawAnswer.type, sdp: optimizeOpusSdp(rawAnswer.sdp) };
+      try {
+        await pc.setLocalDescription(optimizedAnswer);
+        socket.emit('answer', { answer: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, targetId: senderId });
+      } catch (err) {
+        console.warn("Opus SDP optimization fallback on answer:", err);
+        await pc.setLocalDescription(rawAnswer);
+        socket.emit('answer', { answer: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, targetId: senderId });
+      }
     });
 
     socket.on('answer', async ({ answer, senderId }) => {
       if (peerConnections[senderId]) {
-        await peerConnections[senderId].setRemoteDescription(new RTCSessionDescription(answer));
+        const remoteAnswer = { type: answer.type, sdp: optimizeOpusSdp(answer.sdp) };
+        try {
+          await peerConnections[senderId].setRemoteDescription(new RTCSessionDescription(remoteAnswer));
+        } catch (err) {
+          await peerConnections[senderId].setRemoteDescription(new RTCSessionDescription(answer));
+        }
       }
       updateLocalStatusAndBadge();
     });
@@ -2181,6 +2762,7 @@
       pc.oniceconnectionstatechange = () => {
         if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
           if (!state.connectedAt) state.connectedAt = Date.now();
+          configureAudioSender(pc);
         }
       };
 
@@ -2190,6 +2772,7 @@
 
       dc.onopen = () => {
         if (!state.connectedAt) state.connectedAt = Date.now();
+        configureAudioSender(pc);
         syncPeerVideoProfile(targetSocketId, true);
       };
 
@@ -2214,8 +2797,22 @@
         }
 
         const videoEl = document.getElementById(`video-${targetSocketId}`);
-        videoEl.srcObject = event.streams[0];
-        videoEl.play().catch(e => console.warn("Remote stream play trigger:", e));
+        const incomingStream = (event.streams && event.streams[0]) ? event.streams[0] : null;
+        if (incomingStream) {
+          if (videoEl.srcObject !== incomingStream) {
+            videoEl.srcObject = incomingStream;
+          }
+        } else {
+          if (!videoEl.srcObject) {
+            videoEl.srcObject = new MediaStream();
+          }
+          if (!videoEl.srcObject.getTracks().includes(event.track)) {
+            videoEl.srcObject.addTrack(event.track);
+          }
+        }
+
+        applyAudioOutputToElement(videoEl);
+        attemptRemotePlay(videoEl);
         updatePeerRateBadge(targetSocketId);
         updateLocalStatusAndBadge();
       };
